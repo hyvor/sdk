@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        dir: [core, talk, post, relay]
+        dir: [core, talk, post, relay, blogs]
     steps:
       - name: Determine version
         id: version

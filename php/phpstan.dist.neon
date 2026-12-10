@@ -9,3 +9,5 @@ parameters:
         - packages/post/tests
         - packages/relay/src
         - packages/relay/tests
+        - packages/blogs/src
+        - packages/blogs/tests

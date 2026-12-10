@@ -1,4 +1,5 @@
 import { pascalCase } from '../helpers.ts';
+import { PRODUCT_CONFIG, Product, resourceIdParam } from '../schema.ts';
 import { TsFile } from './write.ts';
 import { GeneratedFile } from './dto.ts';
 import { core } from './core.ts';
@@ -17,7 +18,8 @@ export function generateProductClientFile(
     const productPascal = pascalCase(product);
     const resourcePascal = pascalCase(resourceName);
     const clientClassName = `${productPascal}Client`;
-    const idParam = `${resourceName}Id`;
+    const id = resourceIdParam(PRODUCT_CONFIG[product as Product]);
+    const idParam = id.name;
 
     const file = new TsFile(clientClassName);
     file.declareExport(clientClassName);
@@ -60,14 +62,14 @@ export function generateProductClientFile(
         '    /**',
         `     * Resource-level access to a single ${resourceName}.`,
         '     *',
-        `     * @param ${idParam} The ${resourceName}'s ID.`,
+        `     * @param ${idParam} ${id.description}`,
         `     * @param apiKey A resource-level API key scoped to this ${resourceName}. If`,
         "     *  omitted, the client's org-level auth is used instead.",
         '     * @param headers Default headers merged into every request made through',
         '     *  the returned client (and its sub-resources). Can be overridden',
         '     *  per-call via `RequestOptions.headers`.',
         '     */',
-        `    ${resourceName}(${idParam}: number | string, apiKey: string | null = null, headers: Record<string, string> = {}): ${resourceType} {`,
+        `    ${resourceName}(${idParam}: ${id.stringOnly ? 'string' : 'number | string'}, apiKey: string | null = null, headers: Record<string, string> = {}): ${resourceType} {`,
         `        return new ${resourceType}(this.transport, ${idParam}, apiKey, headers);`,
         '    }',
         '}',
