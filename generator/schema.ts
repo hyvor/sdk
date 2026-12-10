@@ -59,9 +59,17 @@ export interface PathParam {
     phpType: string, // ex: "int", "string"
 }
 
+export interface QueryParam {
+    name: string, // ex: "limit", or "extensions" for a spec "extensions[]" list
+    schema: OpenAPIV3.SchemaObject,
+    required: boolean,
+}
+
 export interface Endpoint {
     httpMethod: string, // GET, POST, ... - the actual HTTP verb sent on the wire
     methodName: string, // taken verbatim from the `method:{name}` tag - the generated PHP method's name
+    summary: string | null, // the operation's OpenAPI `summary`, if any
+    description: string | null, // the operation's OpenAPI `description`, if any
     path: string, // full path, ex: "/api/console/v1/{websiteId}/domains"
     suffix: string, // path used in generated code: for 'path'-scope products,
                      // relative to the resource ID (ex: "/domains"); for
@@ -70,7 +78,9 @@ export interface Endpoint {
                      // "/issues/{id}/send") - see `pathParams`.
     pathParams: PathParam[], // path params in `suffix` other than the
                               // resource-scoping ID, in order of appearance
+    queryParams: QueryParam[],
     requestSchemaName: string | null, // ex: "CreateWebsiteInput"
+    multipartSchema: OpenAPIV3.SchemaObject | null, // a `multipart/form-data` body's fields; `format: binary` ones are files
     response: {
         shape: 'object' | 'list' | 'raw' | 'void',
         className: string | null, // ex: "WebsiteObject", set only for 'object'/'list'
@@ -124,6 +134,15 @@ function extractTag(tags: string[], prefix: string): string | null {
 
 function describe(httpMethod: string, path: string): string {
     return `${httpMethod.toUpperCase()} ${path}`;
+}
+
+function resolveMultipartSchema(operation: OpenAPIV3.OperationObject): OpenAPIV3.SchemaObject | null {
+    const requestBody = operation.requestBody as OpenAPIV3.RequestBodyObject | undefined;
+    return (requestBody?.content?.['multipart/form-data']?.schema as OpenAPIV3.SchemaObject | undefined) ?? null;
+}
+
+export function isFileSchema(schema: OpenAPIV3.SchemaObject): boolean {
+    return schema.type === 'string' && schema.format === 'binary';
 }
 
 function resolveRequestSchemaName(operation: OpenAPIV3.OperationObject, path: string, httpMethod: string): string | null {
@@ -232,6 +251,24 @@ function mapPathParamScalarType(schema: OpenAPIV3.SchemaObject): string {
     }
 }
 
+export function queryParamsSchema(queryParams: QueryParam[]): OpenAPIV3.SchemaObject {
+    return {
+        type: 'object',
+        properties: Object.fromEntries(queryParams.map(param => [param.name, param.schema])),
+        required: queryParams.filter(param => param.required).map(param => param.name),
+    };
+}
+
+function extractQueryParams(operation: OpenAPIV3.OperationObject): QueryParam[] {
+    return (operation.parameters ?? [])
+        .filter((param): param is OpenAPIV3.ParameterObject => !('$ref' in param) && param.in === 'query')
+        .map(param => ({
+            name: param.name.replace(/\[\]$/, ''),
+            schema: (param.schema ?? {}) as OpenAPIV3.SchemaObject,
+            required: param.required === true,
+        }));
+}
+
 // OpenAPI documents every path segment as a plain string regardless of its
 // real type, so there's no schema signal to type these precisely. "id" is
 // numeric everywhere across these APIs, so it gets the friendlier `int`;
@@ -296,10 +333,14 @@ export function computeEndpointGroups(
             groups.get(groupName)!.endpoints.push({
                 httpMethod: httpMethod.toUpperCase(),
                 methodName,
+                summary: operation.summary ?? null,
+                description: operation.description ?? null,
                 path,
                 suffix,
                 pathParams: extractPathParams(operation, resourceParamName),
+                queryParams: extractQueryParams(operation),
                 requestSchemaName: resolveRequestSchemaName(operation, path, httpMethod),
+                multipartSchema: resolveMultipartSchema(operation),
                 response: resolveResponse(operation, path, httpMethod, syntheticResponseName, inlineResponses),
             });
         }

@@ -90,6 +90,10 @@ final class Newsletter
     }
 
     /**
+     * Get the current newsletter
+     *
+     * Get the current newsletter, as resolved from the API key used to authenticate the request.
+     *
      * GET /api/console/newsletter
      *
      * @throws HyvorApiException
@@ -102,6 +106,10 @@ final class Newsletter
     }
 
     /**
+     * Delete the current newsletter
+     *
+     * Deletes the current newsletter, as resolved from the API key used to authenticate the request.
+     *
      * DELETE /api/console/newsletter
      *
      * @throws HyvorApiException
@@ -112,6 +120,10 @@ final class Newsletter
     }
 
     /**
+     * Update the current newsletter
+     *
+     * Updates the current newsletter, as resolved from the API key used to authenticate the request.
+     *
      * PATCH /api/console/newsletter
      *
      * @param array{

@@ -10,6 +10,10 @@ export class WebhooksResource {
     }
 
     /**
+     * Get all webhooks
+     *
+     * Returns all webhooks configured for the project, including their secrets.
+     *
      * GET /api/console/webhooks
      */
     async list(options?: RequestOptions): Promise<Webhook[]> {
@@ -19,6 +23,10 @@ export class WebhooksResource {
     }
 
     /**
+     * Create a webhook
+     *
+     * Creates a new webhook for the project and returns its signing secret.
+     *
      * POST /api/console/webhooks
      */
     async create(data: CreateWebhookInput, options?: RequestOptions): Promise<Webhook> {
@@ -28,6 +36,10 @@ export class WebhooksResource {
     }
 
     /**
+     * Delete a webhook
+     *
+     * Permanently deletes a webhook.
+     *
      * DELETE /api/console/webhooks/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {
@@ -35,6 +47,10 @@ export class WebhooksResource {
     }
 
     /**
+     * Update a webhook
+     *
+     * Updates the URL, description, or events of a webhook.
+     *
      * PATCH /api/console/webhooks/{id}
      */
     async update(id: number, data: UpdateWebhookInput, options?: RequestOptions): Promise<Webhook> {
@@ -44,9 +60,13 @@ export class WebhooksResource {
     }
 
     /**
+     * Get webhook deliveries
+     *
+     * Returns delivery attempts for webhooks of the project.
+     *
      * GET /api/console/webhooks/deliveries
      */
-    async listdeliveries(options?: RequestOptions): Promise<WebhookDelivery[]> {
+    async listDeliveries(options?: RequestOptions): Promise<WebhookDelivery[]> {
         const result = await this.client.request('GET', this.client.path('/api/console/webhooks/deliveries'), null, options);
 
         return this.client.transport.denormalizeList<WebhookDelivery>(result);

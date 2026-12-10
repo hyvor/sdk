@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Post\Newsletter;
 
 use Hyvor\Sdk\Exceptions\HyvorApiException;
-use Hyvor\Sdk\Post\Dto\ImportsGetlimitsResponse;
+use Hyvor\Sdk\Post\Dto\ImportsGetLimitsResponse;
 use Hyvor\Sdk\Post\Dto\SubscriberImport;
 use Hyvor\Sdk\Post\Newsletter;
 use Hyvor\Sdk\RequestOptions;
@@ -20,6 +20,10 @@ final class ImportsResource
     }
 
     /**
+     * Upload a subscriber import file
+     *
+     * Uploads a CSV file of subscribers to import. Returns the parsed fields and row count so that the fields can be mapped before starting the import.
+     *
      * POST /api/console/imports/upload
      *
      * @param array{
@@ -36,6 +40,10 @@ final class ImportsResource
     }
 
     /**
+     * Start a subscriber import
+     *
+     * Starts an import using the field mapping provided for a previously uploaded subscriber import file.
+     *
      * POST /api/console/imports/{id}
      *
      * @param array{
@@ -52,6 +60,10 @@ final class ImportsResource
     }
 
     /**
+     * Get subscriber imports
+     *
+     * Get all subscriber imports of the newsletter.
+     *
      * GET /api/console/imports
      *
      * @return SubscriberImport[]
@@ -66,14 +78,18 @@ final class ImportsResource
     }
 
     /**
+     * Get subscriber import limits
+     *
+     * Get whether the newsletter has reached its daily or monthly subscriber import limits.
+     *
      * GET /api/console/imports/limits
      *
      * @throws HyvorApiException
      */
-    public function getlimits(?RequestOptions $options = null): ImportsGetlimitsResponse
+    public function getLimits(?RequestOptions $options = null): ImportsGetLimitsResponse
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/imports/limits'), null, $options);
 
-        return $this->client->transport->denormalize($result, ImportsGetlimitsResponse::class);
+        return $this->client->transport->denormalize($result, ImportsGetLimitsResponse::class);
     }
 }

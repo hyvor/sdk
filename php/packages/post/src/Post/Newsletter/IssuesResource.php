@@ -6,10 +6,10 @@ namespace Hyvor\Sdk\Post\Newsletter;
 
 use Hyvor\Sdk\Exceptions\HyvorApiException;
 use Hyvor\Sdk\Post\Dto\Issue;
-use Hyvor\Sdk\Post\Dto\IssuesGetreportResponse;
-use Hyvor\Sdk\Post\Dto\IssuesGettestdataResponse;
+use Hyvor\Sdk\Post\Dto\IssuesGetReportResponse;
+use Hyvor\Sdk\Post\Dto\IssuesGetTestDataResponse;
 use Hyvor\Sdk\Post\Dto\IssuesPreviewResponse;
-use Hyvor\Sdk\Post\Dto\IssuesSendtestResponse;
+use Hyvor\Sdk\Post\Dto\IssuesSendTestResponse;
 use Hyvor\Sdk\Post\Dto\Send;
 use Hyvor\Sdk\Post\Newsletter;
 use Hyvor\Sdk\RequestOptions;
@@ -24,6 +24,10 @@ final class IssuesResource
     }
 
     /**
+     * Get issues
+     *
+     * Get issues of the newsletter, paginated and ordered by most recently created.
+     *
      * GET /api/console/issues
      *
      * @return Issue[]
@@ -38,6 +42,10 @@ final class IssuesResource
     }
 
     /**
+     * Create an issue
+     *
+     * Creates a new draft issue for the newsletter.
+     *
      * POST /api/console/issues
      *
      * @throws HyvorApiException
@@ -50,6 +58,10 @@ final class IssuesResource
     }
 
     /**
+     * Get an issue
+     *
+     * Get an issue by ID.
+     *
      * GET /api/console/issues/{id}
      *
      * @throws HyvorApiException
@@ -62,6 +74,10 @@ final class IssuesResource
     }
 
     /**
+     * Delete an issue
+     *
+     * Deletes a draft issue. Issues that are not in draft status cannot be deleted.
+     *
      * DELETE /api/console/issues/{id}
      *
      * @throws HyvorApiException
@@ -72,6 +88,10 @@ final class IssuesResource
     }
 
     /**
+     * Update an issue
+     *
+     * Updates a draft issue: its subject, content, sending profile, or lists.
+     *
      * PATCH /api/console/issues/{id}
      *
      * @param array{
@@ -91,6 +111,10 @@ final class IssuesResource
     }
 
     /**
+     * Send an issue
+     *
+     * Sends a draft issue to its subscribers. Validates the issue, license, and monthly email limits before queuing the send.
+     *
      * POST /api/console/issues/{id}/send
      *
      * @throws HyvorApiException
@@ -103,18 +127,26 @@ final class IssuesResource
     }
 
     /**
+     * Get issue test data
+     *
+     * Get data useful for sending a test email of an issue: verified domains, and suggested and previously used test email addresses.
+     *
      * GET /api/console/issues/{id}/test
      *
      * @throws HyvorApiException
      */
-    public function gettestdata(int $id, ?RequestOptions $options = null): IssuesGettestdataResponse
+    public function getTestData(int $id, ?RequestOptions $options = null): IssuesGetTestDataResponse
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/issues/' . $id . '/test'), null, $options);
 
-        return $this->client->transport->denormalize($result, IssuesGettestdataResponse::class);
+        return $this->client->transport->denormalize($result, IssuesGetTestDataResponse::class);
     }
 
     /**
+     * Send a test issue email
+     *
+     * Sends a test email of a draft issue to the given email addresses. Test emails can only be sent to verified domains or emails of newsletter users.
+     *
      * POST /api/console/issues/{id}/test
      *
      * @param array{
@@ -123,14 +155,18 @@ final class IssuesResource
      *
      * @throws HyvorApiException
      */
-    public function sendtest(int $id, array $data, ?RequestOptions $options = null): IssuesSendtestResponse
+    public function sendTest(int $id, array $data, ?RequestOptions $options = null): IssuesSendTestResponse
     {
         $result = $this->client->request('POST', $this->client->path('/api/console/issues/' . $id . '/test'), $data, $options);
 
-        return $this->client->transport->denormalize($result, IssuesSendtestResponse::class);
+        return $this->client->transport->denormalize($result, IssuesSendTestResponse::class);
     }
 
     /**
+     * Preview an issue
+     *
+     * Renders the HTML preview of an issue, and returns the number of subscribers it would be sendable to.
+     *
      * GET /api/console/issues/{id}/preview
      *
      * @throws HyvorApiException
@@ -143,23 +179,31 @@ final class IssuesResource
     }
 
     /**
+     * Get issue sending progress
+     *
+     * Get the sending progress of an issue that is currently being sent.
+     *
      * GET /api/console/issues/{id}/progress
      *
      * @throws HyvorApiException
      */
-    public function getprogress(int $id, ?RequestOptions $options = null): void
+    public function getProgress(int $id, ?RequestOptions $options = null): void
     {
         $this->client->request('GET', $this->client->path('/api/console/issues/' . $id . '/progress'), null, $options);
     }
 
     /**
+     * Get issue sends
+     *
+     * Get individual sends of an issue, paginated and optionally filtered by search term or send type.
+     *
      * GET /api/console/issues/{id}/sends
      *
      * @return Send[]
      *
      * @throws HyvorApiException
      */
-    public function listsends(int $id, ?RequestOptions $options = null): array
+    public function listSends(int $id, ?RequestOptions $options = null): array
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/issues/' . $id . '/sends'), null, $options);
 
@@ -167,14 +211,18 @@ final class IssuesResource
     }
 
     /**
+     * Get issue report
+     *
+     * Get the delivery, open, click, bounce, and complaint counts of an issue.
+     *
      * GET /api/console/issues/{id}/report
      *
      * @throws HyvorApiException
      */
-    public function getreport(int $id, ?RequestOptions $options = null): IssuesGetreportResponse
+    public function getReport(int $id, ?RequestOptions $options = null): IssuesGetReportResponse
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/issues/' . $id . '/report'), null, $options);
 
-        return $this->client->transport->denormalize($result, IssuesGetreportResponse::class);
+        return $this->client->transport->denormalize($result, IssuesGetReportResponse::class);
     }
 }

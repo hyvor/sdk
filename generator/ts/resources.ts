@@ -21,7 +21,7 @@ function subresourceClassName(group: EndpointsGroup): string {
 // collides with one (ex: Post's "api_key" group vs. the fixed `apiKey`
 // constructor param) instead uses its full class name, camelCased
 // ("apiKeyResource"), which is guaranteed distinct.
-function subresourcePropName(group: EndpointsGroup, reserved: ReadonlySet<string> = new Set()): string {
+export function subresourcePropName(group: EndpointsGroup, reserved: ReadonlySet<string> = new Set()): string {
     const camel = camelCase(group.name);
     return reserved.has(camel) ? camelCase(subresourceClassName(group)) : camel;
 }
@@ -103,6 +103,10 @@ function generateOrgResourceFile(group: EndpointsGroup, dtoImports: DtoImportMap
     return { relativePath: `${modulePath}.ts`, content: file.render(body) };
 }
 
+export function resourceReservedMembers(idParam: string): ReadonlySet<string> {
+    return new Set(['transport', 'apiKey', 'headers', 'path', 'request', idParam]);
+}
+
 /**
  * Generates `{Resource}.ts` (ex: `Website.ts`, `Newsletter.ts`) - the entry
  * point returned by `client.{resource}(id)`. It owns `path()`/`request()`
@@ -126,6 +130,7 @@ export function generateResourceFiles(
     const allGroups = processed.endpoints.resource;
     const selfGroup = allGroups.find(group => group.name === resourceName) ?? null;
     const subGroups = allGroups.filter(group => group.name !== resourceName);
+    const hasMultipart = allGroups.some(group => group.endpoints.some(endpoint => endpoint.multipartSchema !== null));
 
     const clientClassName = pascalCase(resourceName);
     const idParam = `${resourceName}Id`;
@@ -135,7 +140,7 @@ export function generateResourceFiles(
     const transportType = clientFile.use(core('Transport'), 'type');
     const requestOptionsType = clientFile.use(core('RequestOptions'), 'type');
 
-    const reservedMembers = new Set(['transport', 'apiKey', 'headers', 'path', 'request', idParam]);
+    const reservedMembers = resourceReservedMembers(idParam);
     const subProps: string[] = [];
     const subAssigns: string[] = [];
     const subPropNames = new Map<EndpointsGroup, string>();
@@ -198,6 +203,18 @@ export function generateResourceFiles(
         `    async request(method: string, path: string, jsonBody: unknown = null, options?: ${requestOptionsType}): Promise<unknown> {`,
         `        return this.transport.request(method, path, jsonBody, options, this.apiKey, ${requestHeadersExpr});`,
         '    }',
+        ...(hasMultipart ? [
+            '',
+            '    async requestMultipart(',
+            '        method: string,',
+            '        path: string,',
+            '        fields: Record<string, string | number | boolean | null | undefined>,',
+            `        files: Record<string, ${clientFile.use(core('UploadedFile'), 'type')} | null | undefined>,`,
+            `        options?: ${requestOptionsType},`,
+            '    ): Promise<unknown> {',
+            `        return this.transport.requestMultipart(method, path, fields, files, options, this.apiKey, ${requestHeadersExpr});`,
+            '    }',
+        ] : []),
         ...(selfMethods.length ? ['', selfMethods.join('\n\n')] : []),
         '}',
     ].join('\n');

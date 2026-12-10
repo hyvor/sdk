@@ -10,6 +10,10 @@ export class SubscribersResource {
     }
 
     /**
+     * Get subscribers
+     *
+     * Get subscribers of the newsletter, paginated and optionally filtered by status, list, or search term.
+     *
      * GET /api/console/subscribers
      */
     async list(options?: RequestOptions): Promise<Subscriber[]> {
@@ -19,6 +23,10 @@ export class SubscribersResource {
     }
 
     /**
+     * Create or update a subscriber
+     *
+     * Creates a new subscriber, or updates the existing subscriber if one already exists with the given email.
+     *
      * POST /api/console/subscribers
      */
     async create(data: CreateSubscriberInput, options?: RequestOptions): Promise<Subscriber> {
@@ -28,22 +36,34 @@ export class SubscribersResource {
     }
 
     /**
+     * Get a subscriber by email
+     *
+     * Get a subscriber of the newsletter by email address.
+     *
      * GET /api/console/subscribers/email/{email}
      */
-    async getbyemail(email: string, options?: RequestOptions): Promise<Subscriber> {
+    async getByEmail(email: string, options?: RequestOptions): Promise<Subscriber> {
         const result = await this.client.request('GET', this.client.path(`/api/console/subscribers/email/${encodeURIComponent(email)}`), null, options);
 
         return this.client.transport.denormalize<Subscriber>(result);
     }
 
     /**
+     * Resend opt-in confirmation email
+     *
+     * Resends the opt-in confirmation email to a pending subscriber.
+     *
      * POST /api/console/subscribers/{id}/resend-opt-in
      */
-    async resendoptin(id: number, options?: RequestOptions): Promise<void> {
+    async resendOptIn(id: number, options?: RequestOptions): Promise<void> {
         await this.client.request('POST', this.client.path(`/api/console/subscribers/${id}/resend-opt-in`), null, options);
     }
 
     /**
+     * Delete a subscriber
+     *
+     * Deletes a subscriber.
+     *
      * DELETE /api/console/subscribers/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {
@@ -51,6 +71,10 @@ export class SubscribersResource {
     }
 
     /**
+     * Bulk update subscribers
+     *
+     * Performs a bulk action (delete, status change, or metadata update) on a set of subscribers.
+     *
      * POST /api/console/subscribers/bulk
      */
     async bulk(data: BulkActionSubscriberInput, options?: RequestOptions): Promise<SubscribersBulkResponse> {

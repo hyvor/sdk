@@ -78,6 +78,10 @@ final class Project
     }
 
     /**
+     * Get the current project
+     *
+     * Returns the project that the current API key or session belongs to.
+     *
      * GET /api/console/project
      *
      * @throws HyvorApiException
@@ -90,6 +94,10 @@ final class Project
     }
 
     /**
+     * Update the current project
+     *
+     * Updates the current project. Only the project name can be changed.
+     *
      * PATCH /api/console/project
      *
      * @param array{

@@ -10,6 +10,10 @@ export class SubscriberMetadataResource {
     }
 
     /**
+     * Create a subscriber metadata definition
+     *
+     * Creates a new subscriber metadata definition for the newsletter.
+     *
      * POST /api/console/subscriber-metadata-definitions
      */
     async create(data: CreateSubscriberMetadataDefinitionInput, options?: RequestOptions): Promise<SubscriberMetadataDefinition> {
@@ -19,6 +23,10 @@ export class SubscriberMetadataResource {
     }
 
     /**
+     * Delete a subscriber metadata definition
+     *
+     * Deletes a subscriber metadata definition. Subscriber metadata values for this key are also removed.
+     *
      * DELETE /api/console/subscriber-metadata-definitions/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {
@@ -26,6 +34,10 @@ export class SubscriberMetadataResource {
     }
 
     /**
+     * Update a subscriber metadata definition
+     *
+     * Updates the name of a subscriber metadata definition.
+     *
      * PATCH /api/console/subscriber-metadata-definitions/{id}
      */
     async update(id: number, data: UpdateSubscriberMetadataDefinitionInput, options?: RequestOptions): Promise<SubscriberMetadataDefinition> {

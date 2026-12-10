@@ -19,6 +19,10 @@ final class SuppressionsResource
     }
 
     /**
+     * Get all suppressions
+     *
+     * Returns suppressed email addresses for the project.
+     *
      * GET /api/console/suppressions
      *
      * @return Suppression[]
@@ -33,6 +37,10 @@ final class SuppressionsResource
     }
 
     /**
+     * Delete a suppression
+     *
+     * Removes an email address from the project suppressions list.
+     *
      * DELETE /api/console/suppressions/{id}
      *
      * @throws HyvorApiException

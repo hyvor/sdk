@@ -12,9 +12,8 @@ use Nyholm\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Shared helpers for Talk resource tests: a preconfigured client and sample
- * JSON payloads for objects that are nested inside many endpoint responses
- * (AuthUser, Domain, ...), so each test file doesn't have to redefine them.
+ * Shared helpers for Talk tests: a preconfigured client and a JSON response
+ * helper, so each test file doesn't have to redefine the auth/http wiring.
  */
 abstract class TalkTestCase extends TestCase
 {
@@ -44,24 +43,5 @@ abstract class TalkTestCase extends TestCase
     protected function queueJson(FakeHttpClient $http, array $data, int $status = 200): void
     {
         $http->queueResponse(new Response($status, [], json_encode($data, JSON_THROW_ON_ERROR)));
-    }
-
-    /**
-     * @param array<string, mixed> $overrides
-     * @return array<string, mixed>
-     */
-    protected function sampleAuthUser(array $overrides = []): array
-    {
-        return array_merge([
-            'id' => 1,
-            'username' => 'bob',
-            'name' => 'Bob',
-            'email' => 'bob@example.com',
-            'picture_url' => null,
-            'location' => null,
-            'bio' => null,
-            'website_url' => null,
-            'oidc_sub' => null,
-        ], $overrides);
     }
 }

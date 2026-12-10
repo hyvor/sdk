@@ -25,7 +25,7 @@ export interface DomainVerifyResponse {
     domain: Domain;
 }
 
-export interface ImportsGetlimitsResponse {
+export interface ImportsGetLimitsResponse {
     daily_limit_exceeded: boolean;
     monthly_limit_exceeded: boolean;
 }
@@ -49,11 +49,11 @@ export interface Issue {
     sendable_subscribers_count: number;
 }
 
-export interface IssuesGetreportResponse {
+export interface IssuesGetReportResponse {
     counts: Record<string, unknown>;
 }
 
-export interface IssuesGettestdataResponse {
+export interface IssuesGetTestDataResponse {
     verified_domains: string[];
     suggested_emails: string[];
     test_sent_emails: string[];
@@ -64,7 +64,7 @@ export interface IssuesPreviewResponse {
     sendable_subscribers_count: number;
 }
 
-export interface IssuesSendtestResponse {
+export interface IssuesSendTestResponse {
     success_count: number;
 }
 
