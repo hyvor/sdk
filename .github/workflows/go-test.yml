@@ -1,0 +1,34 @@
+name: Go SDK Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'go/**'
+      - '.github/workflows/go-test.yml'
+  pull_request:
+    paths:
+      - 'go/**'
+      - '.github/workflows/go-test.yml'
+
+defaults:
+  run:
+    working-directory: go
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start container
+        run: docker compose up -d --build
+
+      - name: Check formatting
+        run: test -z "$(docker compose exec -T go gofmt -l .)"
+
+      - name: Vet every package
+        run: docker compose exec -T go go vet ./...
+
+      - name: Run tests
+        run: docker compose exec -T go go test ./...

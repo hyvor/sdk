@@ -65,26 +65,66 @@ docker compose exec node sh -c "cd packages/relay && npm install && npm test"
 docker compose exec node sh -c "cd packages/blogs && npm install && npm test"
 ```
 
+## Go (`go/`)
+
+`go/` is a single Go module (`github.com/hyvor/sdk-go`), one package per product: `core`
+(shared options, transport, auth and errors - hand-written), `core/coretest` (a fake HTTP client
+for tests - hand-written), and `talk`, `post`, `relay`, `blogs` (generated, except their
+`helpers_test.go` and `{resource}_test.go`). Being one module, there's no aggregator or per-package
+install step:
+
+```bash
+cd go
+
+# first, run the container
+docker compose up -d --build
+
+# run tests (across all packages)
+docker compose exec go go test ./...
+
+# vet / check formatting
+docker compose exec go go vet ./...
+docker compose exec go gofmt -l .
+```
+
+Or, with Go >= 1.24 installed locally, just `go test ./...` from `go/`.
+
+The module is declared as `github.com/hyvor/sdk-go` even though it lives in `go/` here: the
+`Go SDK Publish` workflow syncs `go/` to the standalone, read-only
+[hyvor/sdk-go](https://github.com/hyvor/sdk-go) repo (one repo for every product, since they're one
+module) and creates a `vX.Y.Z` release there, which the Go module proxy picks up - there's no
+registry to upload to. To publish:
+
+1. Bump `core.Version` (`go/core/version.go`) to the new version - the workflow refuses to publish
+   otherwise.
+2. Run the `Go SDK Publish` workflow with that version (ex: `0.2.0`, no `v` prefix).
+
+A published Go version is immutable: once the module proxy has fetched a tag, deleting or moving it
+changes nothing for consumers, so the workflow refuses to republish an existing version. Fix a bad
+release with a new version (plus a `retract` directive in `go.mod`). A major version >= 2 would
+need the module path changed to `github.com/hyvor/sdk-go/v2` (the workflow refuses it until then).
+
 ## Generator (`generator/`)
 
-Both the PHP and JS SDKs' product packages (everything under `Dto/`, `Org/`, `{Resource}/`, plus
-the resource/product client classes) are generated from `openapi/*.json` by `generator/`, not
-hand-written - see `generator.md`/`tmp/generator.md` for how it was built. Hand-written code
-(`php/packages/core`, `js/packages/core`, and the product client's own doc comment/constructor
-shape) is never touched by the generator.
+The PHP, JS and Go SDKs' product packages (everything under `Dto/`, `Org/`, `{Resource}/`, plus
+the resource/product client classes; for Go, every file in `go/{product}/` starting with
+`// Code generated`) are generated from `openapi/*.json` by `generator/`, not hand-written - see
+`generator.md`/`tmp/generator.md` for how it was built. Hand-written code (`php/packages/core`,
+`js/packages/core`, `go/core`, and the product client's own doc comment/constructor shape) is never
+touched by the generator.
 
 The generator also writes each product's endpoint tests -
-`php/packages/{product}/tests/{Product}/EndpointsTest.php` and
-`js/packages/{product}/tests/Endpoints.test.ts` - which call every endpoint against a mock
-response. The rest of each `tests/` directory is hand-written: the shared core checklist in
-`packages/core/tests`, and per product, the same five checks (where the resource ID goes,
+`php/packages/{product}/tests/{Product}/EndpointsTest.php`,
+`js/packages/{product}/tests/Endpoints.test.ts` and `go/{product}/endpoints_test.go` - which call
+every endpoint against a mock response. The rest of the tests are hand-written: the shared core
+checklist in `packages/core/tests` (`go/core` for Go), and per product, the same five checks (where the resource ID goes,
 resource headers, org endpoints, resource API key override, decoding a nested response).
 
 ```bash
 cd generator
 npm install
 
-# usage: tsx generate.ts <php|ts|all> [product,product,...] [--tmp]
+# usage: tsx generate.ts <php|ts|go|all> [product,product,...] [--tmp]
 
 npm run generate:php            # regenerate every PHP product, in place (../php/packages/*/src)
 npm run generate:php -- talk    # ...just Talk
@@ -92,11 +132,14 @@ npm run generate:php -- --tmp   # preview instead, under tmp/php/{Talk,Post,Rela
 
 npm run generate:ts             # same, for TS (../js/packages/*/src, or tmp/js/{Talk,Post,Relay,Blogs} with --tmp)
 
-npm run generate:all            # both languages, every product, in place
+npm run generate:go             # same, for Go (../go/{product}, or tmp/go/{product} with --tmp)
+
+npm run generate:all            # every language, every product, in place
 ```
 
 Output only ever goes to one of two places - there's no arbitrary output path: straight into the
-real package's `src/` (default), or `generator/tmp/{php,js}` (with `--tmp`, to review before
+real package's `src/` (default; `go/{product}/` for Go), or `generator/tmp/{php,js,go}` (with `--tmp`, to review before
 touching a real package). Regenerating a package's `src/` overwrites it entirely (the generator
-`rm -rf`s the product's output directory first) - re-run it and commit the diff rather than
+`rm -rf`s the product's output directory first; for Go it removes only the files carrying the
+`Code generated` marker, then runs `gofmt` on the output, so `gofmt` must be on `PATH`) - re-run it and commit the diff rather than
 hand-editing generated files.
