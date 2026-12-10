@@ -1,0 +1,125 @@
+name: Go SDK Publish
+run-name: Go SDK Publish ${{ inputs.version }}
+
+# Publishes the go/ directory - a single Go module, github.com/hyvor/sdk-go,
+# holding every product package (core, talk, post, ...) - to the standalone
+# hyvor/sdk-go repo and creates a tagged (vX.Y.Z) GitHub release there. The
+# Go module proxy (proxy.golang.org) picks a new version up from that tag;
+# there's no registry to upload to. Unlike PHP, it's one repo for every
+# product, since they're one module.
+#
+# A published Go version is immutable: once the module proxy has fetched a
+# tag, deleting or moving it changes nothing for consumers. This workflow
+# never force-pushes or retags - a bad release is fixed by publishing a new
+# version (and `retract`ing the bad one in go.mod).
+#
+# core.Version (go/core/version.go, sent in the User-Agent header) must
+# already match the version being published.
+#
+# Requires a repo secret GO_SDK_PUBLISH_TOKEN: a GitHub personal access
+# token (or fine-grained token) with contents + workflows write access to
+# hyvor/sdk-go.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, e.g. 1.0.0 (no "v" prefix)'
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      REPO: hyvor/sdk-go
+      VERSION: ${{ inputs.version }}
+      TAG: v${{ inputs.version }}
+    steps:
+      - name: Checkout monorepo
+        uses: actions/checkout@v4
+        with:
+          path: monorepo
+
+      - name: Validate version
+        run: |
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || {
+            echo "\"$VERSION\" is not a semver version (ex: 1.0.0, without a \"v\" prefix)."
+            exit 1
+          }
+          case "$VERSION" in
+            0.*|1.*) ;;
+            *)
+              echo "Major version >= 2 requires the module path to end in /vN (github.com/hyvor/sdk-go/vN)."
+              exit 1
+              ;;
+          esac
+          grep -q "const Version = \"$VERSION\"" monorepo/go/core/version.go || {
+            echo "go/core/version.go does not declare Version = \"$VERSION\" - bump it first."
+            exit 1
+          }
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: monorepo/go/go.mod
+
+      - name: Test before publishing
+        working-directory: monorepo/go
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+
+      - name: Checkout ${{ env.REPO }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.REPO }}
+          token: ${{ secrets.GO_SDK_PUBLISH_TOKEN }}
+          path: package
+          fetch-depth: 0
+
+      - name: Refuse to overwrite an existing version
+        working-directory: package
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "$REPO already has $TAG - Go versions are immutable, publish a new version instead."
+            exit 1
+          fi
+
+      - name: Sync module code
+        run: |
+          rsync -a --delete --exclude='.git' --exclude='Dockerfile' --exclude='compose.yaml' monorepo/go/ package/
+          cp monorepo/LICENSE package/LICENSE
+
+      - name: Commit and push
+        working-directory: package
+        run: |
+          git config user.name "hyvor-chef"
+          git config user.email "chef@hyvor.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No code changes - tagging the current commit."
+          else
+            git commit -m "Release $TAG"
+            git push
+          fi
+
+      - name: Tag and release
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ secrets.GO_SDK_PUBLISH_TOKEN }}
+        run: |
+          gh release create "$TAG" \
+            --repo "$REPO" \
+            --target "$(git rev-parse HEAD)" \
+            --title "$TAG" \
+            --generate-notes
+
+      - name: Make the version available on the Go module proxy
+        run: |
+          # fetching through the proxy caches it (and lists it on pkg.go.dev)
+          # right away, instead of on the first user's `go get`
+          for attempt in 1 2 3 4 5; do
+            curl -sSf "https://proxy.golang.org/github.com/hyvor/sdk-go/@v/$TAG.info" && exit 0
+            sleep 10
+          done
+          echo "::warning::proxy.golang.org hasn't picked up $TAG yet - it will on the first go get."

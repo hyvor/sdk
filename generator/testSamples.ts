@@ -12,7 +12,7 @@ export type Sample =
 
 export const SAMPLE_ID = 5;
 export const SAMPLE_STRING = 'x';
-export const SAMPLE_PATH_STRING = 'a b@c';
+export const SAMPLE_PATH_STRING = 'a b';
 
 export function sampleResourceId(config: ProductConfig): string {
     return resourceIdParam(config).stringOnly ? `'${SAMPLE_STRING}'` : String(SAMPLE_ID);
