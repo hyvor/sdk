@@ -10,3 +10,4 @@ services:
       - /app/packages/talk/node_modules
       - /app/packages/post/node_modules
       - /app/packages/relay/node_modules
+      - /app/packages/blogs/node_modules

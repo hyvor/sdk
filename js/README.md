@@ -9,6 +9,7 @@ so you only install what you use.
 npm install @hyvor/sdk-talk   # Hyvor Talk
 npm install @hyvor/sdk-post   # Hyvor Post
 npm install @hyvor/sdk-relay  # Hyvor Relay
+npm install @hyvor/sdk-blogs  # Hyvor Blogs
 ```
 
 Every package depends on `@hyvor/sdk-core` (installed automatically) for the shared HTTP transport,
@@ -100,6 +101,30 @@ const stats = await relay.project(projectId).analytics.stats({ period: '7d' });
 [Console API](https://relay.hyvor.com/docs/api-console). Like Post, requests are scoped to the
 project with an `X-Project-Id` header.
 
+### Hyvor Blogs
+
+```ts
+import { BlogsClient } from '@hyvor/sdk-blogs';
+
+const blogs = new BlogsClient({ cloudApiKey: 'your-cloud-api-key' });
+
+// org-level endpoint
+const created = await blogs.org.blogs.create({ name: 'My Blog', subdomain: 'my-blog' });
+
+// resource-level access to a specific blog, by its subdomain (the cloud API
+// key/token provider must have access to it)
+const posts = await blogs.blog('my-blog').posts.list({ status: 'published', limit: 10 });
+
+const media = await blogs.blog('my-blog').media.upload({
+    file: { filename: 'logo.png', contents: logoBytes, contentType: 'image/png' },
+});
+```
+
+`blogs.blog(subdomain)` exposes `apiKeys`, `languages`, `media`, `navigations`, `posts`,
+`redirects`, `routes`, `tags`, `users`, and `webhooks`, plus `get()`/`update()` for the blog
+itself - matching the [Console API](https://blogs.hyvor.com/docs/api-console). Like Talk, the blog
+is part of the URL (`/api/console/v0/blog/{subdomain}/...`).
+
 ### Types
 
 Request/response DTOs are namespaced under `Dto` rather than exported individually, so they don't
@@ -120,10 +145,10 @@ const status: PostDto.IssueStatus = PostDto.IssueStatus.SENT;
 
 ### Using both products together
 
-The product clients (`TalkClient`, `PostClient`, `RelayClient`) are fully independent - each builds
-its own token provider (and thus does its own JWT exchange) when constructed with `cloudApiKey`. If
-you use more than one product and want a single shared token/JWT instead of one per client, build a
-`TokenProvider` once and pass it to each:
+The product clients (`TalkClient`, `PostClient`, `RelayClient`, `BlogsClient`) are fully
+independent - each builds its own token provider (and thus does its own JWT exchange) when
+constructed with `cloudApiKey`. If you use more than one product and want a single shared token/JWT
+instead of one per client, build a `TokenProvider` once and pass it to each:
 
 ```ts
 import { CloudApiKeyTokenProvider, FetchHttpClient, NullLogger } from '@hyvor/sdk-core';
@@ -249,6 +274,6 @@ See [DEV.md](../DEV.md) at the repo root for running tests (with or without Dock
 
 DTO fields mirror the publicly documented
 [Talk](https://talk.hyvor.com/docs/api-console), [Post](https://post.hyvor.com/docs/api-console),
-and [Relay](https://relay.hyvor.com/docs/api-console) Console APIs one-to-one, except: request DTOs treat
+[Relay](https://relay.hyvor.com/docs/api-console) and [Blogs](https://blogs.hyvor.com/docs/api-console) Console APIs one-to-one, except: request DTOs treat
 an absent property as "omit this field" (so partial updates and list filters don't need every
 property set), and send a `null` property as a JSON `null`.

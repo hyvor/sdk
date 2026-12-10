@@ -1,6 +1,6 @@
 import { OpenAPIV3 } from 'openapi-types';
 import { pascalCase } from '../helpers.ts';
-import { EndpointsGroup, ProcessedSchema, ProductConfig } from '../schema.ts';
+import { EndpointsGroup, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { PhpFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
 import { CLIENT_CALLER, renderMethod, SELF_CALLER, TRANSPORT_CALLER } from './methodGen.ts';
@@ -132,7 +132,8 @@ export function generateResourceFiles(
 
     const clientClassName = pascalCase(resourceName);
     const clientFqcn = `${namespaceBase}\\${clientClassName}`;
-    const idParam = `${resourceName}Id`;
+    const id = resourceIdParam(config);
+    const idParam = id.name;
 
     const clientFile = new PhpFile(namespaceBase);
     clientFile.declareClass(clientClassName);
@@ -165,7 +166,9 @@ export function generateResourceFiles(
         pathMethodBody = '        return $suffix;';
         requestHeadersExpr = '$this->resourceHeaders';
     } else {
-        pathMethodBody = `        return "${config.pathPrefix}/{$this->${idParam}}{$suffix}";`;
+        pathMethodBody = id.stringOnly
+            ? `        return '${config.pathPrefix}/' . rawurlencode($this->${idParam}) . $suffix;`
+            : `        return "${config.pathPrefix}/{$this->${idParam}}{$suffix}";`;
         requestHeadersExpr = '$this->headers';
     }
     constructorBody.push(...subAssigns);
@@ -189,7 +192,7 @@ export function generateResourceFiles(
         '     */',
         '    public function __construct(',
         `        public readonly ${transportShort} $transport,`,
-        `        private readonly int|string $${idParam},`,
+        `        private readonly ${id.stringOnly ? 'string' : 'int|string'} $${idParam},`,
         '        private readonly ?string $apiKey = null,',
         '        private readonly array $headers = [],',
         '    ) {',

@@ -1,6 +1,6 @@
 import { enumKey, pascalCase } from '../helpers.ts';
-import { Endpoint, ProcessedSchema, ProductConfig } from '../schema.ts';
-import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor } from '../testSamples.ts';
+import { Endpoint, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
+import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor, sampleResourceId } from '../testSamples.ts';
 import { resourceReservedMembers, subresourcePropName } from './resources.ts';
 import { DtoImportMap } from './types.ts';
 
@@ -15,7 +15,7 @@ export function generateEndpointsTestFile(
     const resourceName = processed.selfGroupName;
     const registry = { ...processed.requests, ...processed.responses };
     const enumImports = new Set<string>();
-    const reserved = resourceReservedMembers(`${resourceName}Id`);
+    const reserved = resourceReservedMembers(resourceIdParam(config).name);
 
     const rows: Array<{ label: string, target: string, endpoint: Endpoint, org: boolean }> = [
         ...processed.endpoints.resource.flatMap(group => group.endpoints.map(endpoint => {
@@ -76,7 +76,7 @@ export function generateEndpointsTestFile(
         '    org?: boolean;',
         '}',
         '',
-        `const ID = ${SAMPLE_ID};`,
+        `const ID = ${sampleResourceId(config)};`,
         `const ${resourceName} = (c: ${clientClass}) => c.${resourceName}(ID);`,
         '',
         'const cases: EndpointCase[] = [',

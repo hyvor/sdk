@@ -1,5 +1,5 @@
 import { camelCase, pascalCase } from '../helpers.ts';
-import { EndpointsGroup, ProcessedSchema, ProductConfig } from '../schema.ts';
+import { EndpointsGroup, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { TsFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
 import { CLIENT_CALLER, renderMethod, SELF_CALLER, TRANSPORT_CALLER } from './methodGen.ts';
@@ -133,7 +133,8 @@ export function generateResourceFiles(
     const hasMultipart = allGroups.some(group => group.endpoints.some(endpoint => endpoint.multipartSchema !== null));
 
     const clientClassName = pascalCase(resourceName);
-    const idParam = `${resourceName}Id`;
+    const id = resourceIdParam(config);
+    const idParam = id.name;
 
     const clientFile = new TsFile(clientClassName);
     clientFile.declareExport(clientClassName);
@@ -169,7 +170,8 @@ export function generateResourceFiles(
         pathMethodBody = '        return suffix;';
         requestHeadersExpr = 'this.resourceHeaders';
     } else {
-        pathMethodBody = `        return \`${config.pathPrefix}/\${this.${idParam}}\${suffix}\`;`;
+        const idExpr = id.stringOnly ? `encodeURIComponent(this.${idParam})` : `this.${idParam}`;
+        pathMethodBody = `        return \`${config.pathPrefix}/\${${idExpr}}\${suffix}\`;`;
         requestHeadersExpr = 'this.headers';
     }
 
@@ -188,7 +190,7 @@ export function generateResourceFiles(
         '',
         '    constructor(',
         `        readonly transport: ${transportType},`,
-        `        private readonly ${idParam}: number | string,`,
+        `        private readonly ${idParam}: ${id.stringOnly ? 'string' : 'number | string'},`,
         '        private readonly apiKey: string | null = null,',
         '        private readonly headers: Record<string, string> = {},',
         '    ) {',

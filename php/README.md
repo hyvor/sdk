@@ -9,6 +9,7 @@ install what you use.
 composer require hyvor/sdk-talk   # Hyvor Talk
 composer require hyvor/sdk-post   # Hyvor Post
 composer require hyvor/sdk-relay  # Hyvor Relay
+composer require hyvor/sdk-blogs  # Hyvor Blogs
 ```
 
 Every package depends on `hyvor/sdk-core` (installed automatically) for shared HTTP transport,
@@ -99,12 +100,37 @@ $stats = $relay->project($projectId)->analytics->stats(['period' => '7d']);
 [Console API](https://relay.hyvor.com/docs/api-console). Like Post, requests are scoped to the
 project with an `X-Project-Id` header.
 
+### Hyvor Blogs
+
+```php
+use Hyvor\Sdk\Blogs\BlogsClient;
+use Hyvor\Sdk\Http\UploadedFile;
+
+$blogs = new BlogsClient(cloudApiKey: 'your-cloud-api-key');
+
+// org-level endpoint
+$created = $blogs->org->blogs->create(['name' => 'My Blog', 'subdomain' => 'my-blog']);
+
+// resource-level access to a specific blog, by its subdomain (the cloud API
+// key/token provider must have access to it)
+$posts = $blogs->blog('my-blog')->posts->list(['status' => 'published', 'limit' => 10]);
+
+$media = $blogs->blog('my-blog')->media->upload([
+    'file' => new UploadedFile('logo.png', file_get_contents('logo.png'), 'image/png'),
+]);
+```
+
+`$blogs->blog($subdomain)` exposes `api_keys`, `languages`, `media`, `navigations`, `posts`,
+`redirects`, `routes`, `tags`, `users`, and `webhooks`, plus `get()`/`update()` for the blog
+itself - matching the [Console API](https://blogs.hyvor.com/docs/api-console). Like Talk, the blog
+is part of the URL (`/api/console/v0/blog/{subdomain}/...`).
+
 ### Using both products together
 
-The product clients (`TalkClient`, `PostClient`, `RelayClient`) are fully independent - each builds
-its own token provider (and thus does its own JWT exchange) when constructed with `cloudApiKey`. If
-you use more than one product and want a single shared token/JWT instead of one per client, build a
-`TokenProviderInterface` once and pass it to each:
+The product clients (`TalkClient`, `PostClient`, `RelayClient`, `BlogsClient`) are fully
+independent - each builds its own token provider (and thus does its own JWT exchange) when
+constructed with `cloudApiKey`. If you use more than one product and want a single shared token/JWT
+instead of one per client, build a `TokenProviderInterface` once and pass it to each:
 
 ```php
 use Hyvor\Sdk\Auth\CloudApiKeyTokenProvider;

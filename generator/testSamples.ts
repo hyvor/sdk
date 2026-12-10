@@ -1,5 +1,5 @@
 import { OpenAPIV3 } from 'openapi-types';
-import { Endpoint, isFileSchema, queryParamsSchema, refName } from './schema.ts';
+import { Endpoint, isFileSchema, ProductConfig, queryParamsSchema, refName, resourceIdParam } from './schema.ts';
 
 export type Sample =
     | { kind: 'object', entries: [string, Sample][] }
@@ -13,6 +13,10 @@ export type Sample =
 export const SAMPLE_ID = 5;
 export const SAMPLE_STRING = 'x';
 export const SAMPLE_PATH_STRING = 'a b@c';
+
+export function sampleResourceId(config: ProductConfig): string {
+    return resourceIdParam(config).stringOnly ? `'${SAMPLE_STRING}'` : String(SAMPLE_ID);
+}
 
 export function sampleFor(schema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject, registry: Record<string, OpenAPIV3.SchemaObject>): Sample {
     let schemaName: string | null = null;
