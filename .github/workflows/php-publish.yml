@@ -18,6 +18,11 @@ on:
       version:
         description: 'Version to publish, e.g. 1.0.0'
         required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 jobs:
   publish:
