@@ -13,10 +13,12 @@ export function camelCase(word: string): string {
     return pascal.charAt(0).toLowerCase() + pascal.slice(1);
 }
 
-// ex: "send.recipient.accepted" => "SEND_RECIPIENT_ACCEPTED" - PHP and TS enum
-// case names can't contain dots.
+// ex: "send.recipient.accepted" => "SEND_RECIPIENT_ACCEPTED", "gpt-5.6-luna" =>
+// "GPT_5_6_LUNA" - PHP and TS enum case names can only contain letters,
+// digits and underscores, and can't start with a digit.
 export function enumKey(value: string): string {
-    return value.toUpperCase().replace(/\./g, '_');
+    const key = value.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+    return /^[0-9]/.test(key) ? `_${key}` : key;
 }
 
 export function endpointDocText(summary: string | null, description: string | null): string[] {

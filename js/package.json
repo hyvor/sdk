@@ -3,7 +3,11 @@
   "private": true,
   "description": "Dev-only aggregator for the @hyvor/sdk-* JS packages. Not published - npm workspaces links packages/* together so the whole monorepo can be built and tested in one command.",
   "workspaces": [
-    "packages/*"
+    "packages/core",
+    "packages/blogs",
+    "packages/post",
+    "packages/relay",
+    "packages/talk"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",

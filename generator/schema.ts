@@ -6,12 +6,15 @@ import { pascalCase } from './helpers.ts';
  * How a product's resource-level API scopes requests to one instance of its
  * resource (ex: one website, one newsletter):
  *  - 'path': the ID is a URL path segment (Talk: `/{websiteId}/domains`).
+ *    The path placeholder is `{resourceName}Id` unless `pathParam` names
+ *    another one (Blogs: `/{subdomain}/posts`), and the ID is an integer
+ *    unless `idType` says otherwise (a Blogs subdomain is a string).
  *  - 'header': the ID travels in a request header instead, and every
  *    resource-scoped path is already complete on its own (Post:
  *    `/newsletter`, with `X-Newsletter-Id` set).
  */
 export type ProductConfig =
-    | { resourceName: string, scope: 'path', pathPrefix: string }
+    | { resourceName: string, scope: 'path', pathPrefix: string, pathParam?: string, idType?: 'int' | 'string' }
     | { resourceName: string, scope: 'header', headerName: string };
 
 export const PRODUCT_CONFIG = {
@@ -30,9 +33,32 @@ export const PRODUCT_CONFIG = {
         scope: 'header',
         headerName: 'X-Project-Id',
     },
+    blogs: {
+        resourceName: 'blog',
+        scope: 'path',
+        pathPrefix: '/api/console/v0/blog',
+        pathParam: 'subdomain',
+        idType: 'string',
+    },
 } satisfies Record<string, ProductConfig>;
 
 export type Product = keyof typeof PRODUCT_CONFIG;
+
+export function resourceIdParam(config: ProductConfig): { name: string, stringOnly: boolean, description: string } {
+    if (config.scope === 'path' && config.pathParam) {
+        return {
+            name: config.pathParam,
+            stringOnly: config.idType === 'string',
+            description: `The ${config.resourceName}'s ${config.pathParam}.`,
+        };
+    }
+
+    return {
+        name: `${config.resourceName}Id`,
+        stringOnly: false,
+        description: `The ${config.resourceName}'s ID.`,
+    };
+}
 
 export interface ProcessedSchema {
     endpoints: {
@@ -296,7 +322,7 @@ export function computeEndpointGroups(
     const orgGroups = new Map<string, EndpointsGroup>();
     const resourceGroups = new Map<string, EndpointsGroup>();
     const inlineResponses: Record<string, OpenAPIV3.SchemaObject> = {};
-    const resourceParamName = config.scope === 'path' ? `${config.resourceName}Id` : null;
+    const resourceParamName = config.scope === 'path' ? (config.pathParam ?? `${config.resourceName}Id`) : null;
     const placeholder = resourceParamName ? `{${resourceParamName}}` : null;
 
     for (const [path, pathItem] of Object.entries(schema.paths ?? {})) {
@@ -322,6 +348,10 @@ export function computeEndpointGroups(
             const groups = isOrgEndpoint ? orgGroups : resourceGroups;
             if (!groups.has(groupName)) {
                 groups.set(groupName, { name: groupName, endpoints: [] });
+            }
+
+            if (!isOrgEndpoint && placeholder && !path.includes(placeholder)) {
+                throw new Error(`${describe(httpMethod, path)}: a resource-level endpoint must contain "${placeholder}" (or is it missing the "${TAG_ORG_ENDPOINT}" tag?).`);
             }
 
             const suffix = isOrgEndpoint || !placeholder

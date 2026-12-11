@@ -2,10 +2,10 @@
 
 `php/` is a monorepo of Composer packages, one per publishable unit: `packages/core`
 (`hyvor/sdk-core`, shared infra, not installed directly by consumers), and one per product:
-`packages/talk` (`hyvor/sdk-talk`), `packages/post` (`hyvor/sdk-post`), and `packages/relay`
-(`hyvor/sdk-relay`). The root `php/composer.json` is a dev-only aggregator that installs all of them
-from disk (via Composer path repositories) so the whole suite can be built and tested in one
-command:
+`packages/talk` (`hyvor/sdk-talk`), `packages/post` (`hyvor/sdk-post`), `packages/relay`
+(`hyvor/sdk-relay`), and `packages/blogs` (`hyvor/sdk-blogs`). The root `php/composer.json` is a
+dev-only aggregator that installs all of them from disk (via Composer path repositories) so the
+whole suite can be built and tested in one command:
 
 ```bash
 cd php
@@ -27,16 +27,17 @@ other product package or the aggregator):
 docker compose exec php sh -c "cd packages/talk && composer install && vendor/bin/phpunit"
 docker compose exec php sh -c "cd packages/post && composer install && vendor/bin/phpunit"
 docker compose exec php sh -c "cd packages/relay && composer install && vendor/bin/phpunit"
+docker compose exec php sh -c "cd packages/blogs && composer install && vendor/bin/phpunit"
 ```
 
 ## JavaScript/TypeScript (`js/`)
 
 `js/` is an npm workspaces monorepo, one package per publishable unit: `packages/core`
 (`@hyvor/sdk-core`, shared infra, not installed directly by consumers), and one per product:
-`packages/talk` (`@hyvor/sdk-talk`), `packages/post` (`@hyvor/sdk-post`), and `packages/relay`
-(`@hyvor/sdk-relay`). The root `js/package.json` is a dev-only aggregator (`"private": true`, no
-version) that links all of them from disk (via npm workspaces) so the whole suite can be built and
-tested in one command:
+`packages/talk` (`@hyvor/sdk-talk`), `packages/post` (`@hyvor/sdk-post`), `packages/relay`
+(`@hyvor/sdk-relay`), and `packages/blogs` (`@hyvor/sdk-blogs`). The root `js/package.json` is a
+dev-only aggregator (`"private": true`, no version) that links all of them from disk (via npm
+workspaces) so the whole suite can be built and tested in one command:
 
 ```bash
 cd js
@@ -61,6 +62,7 @@ other product package or the aggregator):
 docker compose exec node sh -c "cd packages/talk && npm install && npm test"
 docker compose exec node sh -c "cd packages/post && npm install && npm test"
 docker compose exec node sh -c "cd packages/relay && npm install && npm test"
+docker compose exec node sh -c "cd packages/blogs && npm install && npm test"
 ```
 
 ## Generator (`generator/`)
@@ -86,9 +88,9 @@ npm install
 
 npm run generate:php            # regenerate every PHP product, in place (../php/packages/*/src)
 npm run generate:php -- talk    # ...just Talk
-npm run generate:php -- --tmp   # preview instead, under tmp/php/{Talk,Post,Relay}
+npm run generate:php -- --tmp   # preview instead, under tmp/php/{Talk,Post,Relay,Blogs}
 
-npm run generate:ts             # same, for TS (../js/packages/*/src, or tmp/js/{Talk,Post,Relay} with --tmp)
+npm run generate:ts             # same, for TS (../js/packages/*/src, or tmp/js/{Talk,Post,Relay,Blogs} with --tmp)
 
 npm run generate:all            # both languages, every product, in place
 ```

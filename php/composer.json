@@ -8,7 +8,8 @@
         "hyvor/sdk-core": "*",
         "hyvor/sdk-talk": "*",
         "hyvor/sdk-post": "*",
-        "hyvor/sdk-relay": "*"
+        "hyvor/sdk-relay": "*",
+        "hyvor/sdk-blogs": "*"
     },
     "require-dev": {
         "phpunit/phpunit": "^10.5",
@@ -33,6 +34,10 @@
         {
             "type": "path",
             "url": "packages/relay"
+        },
+        {
+            "type": "path",
+            "url": "packages/blogs"
         }
     ],
     "autoload-dev": {
@@ -42,6 +47,7 @@
                 "packages/talk/tests/",
                 "packages/post/tests/",
                 "packages/relay/tests/",
+                "packages/blogs/tests/",
                 "tests/"
             ]
         }
