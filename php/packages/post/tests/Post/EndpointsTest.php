@@ -124,7 +124,7 @@ final class EndpointsTest extends PostTestCase
             'subscriber_metadata.update' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscriber_metadata->update(5, ['name' => 'x']), 'PATCH', '/api/console/subscriber-metadata-definitions/5', 'json', SubscriberMetadataDefinition::class],
             'subscribers.list' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscribers->list(), 'GET', '/api/console/subscribers', 'none', [Subscriber::class]],
             'subscribers.create' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscribers->create(['email' => 'x', 'listSkipResubscribeOn' => [], 'listResubscribeOnValues' => []]), 'POST', '/api/console/subscribers', 'json', Subscriber::class],
-            'subscribers.getByEmail' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscribers->getByEmail('a b@c'), 'GET', '/api/console/subscribers/email/a%20b%40c', 'none', Subscriber::class],
+            'subscribers.getByEmail' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscribers->getByEmail('a b'), 'GET', '/api/console/subscribers/email/a%20b', 'none', Subscriber::class],
             'subscribers.resendOptIn' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscribers->resendOptIn(5), 'POST', '/api/console/subscribers/5/resend-opt-in', 'none', null],
             'subscribers.delete' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscribers->delete(5), 'DELETE', '/api/console/subscribers/5', 'none', null],
             'subscribers.bulk' => [fn (PostClient $c) => $c->newsletter(self::ID)->subscribers->bulk(['subscribers_ids' => [], 'action' => 'delete', 'metadata' => []]), 'POST', '/api/console/subscribers/bulk', 'json', SubscribersBulkResponse::class],

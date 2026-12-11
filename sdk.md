@@ -174,6 +174,7 @@ const talk = new TalkClient({
 
 - Package/registry name: `hyvor/sdk-{product}` (`@hyvor/sdk-{product}` for npm) - one published package per product, per language. No language segment in the package name itself, since the registry (Packagist, npm, PyPI, ...) is already language-scoped.
 - Standalone repo name (for languages that sync a monorepo subdirectory out to its own repo for publishing, as PHP does): `hyvor/sdk-{language}-{product}` (ex: `hyvor/sdk-php-talk`), and `hyvor/sdk-{language}-core` for that language's shared/core package (ex: `hyvor/sdk-php-core`). The language segment goes here (not in the package name) because GitHub, unlike the package registries, isn't language-scoped - the `hyvor` org hosts one repo per language+product combination.
+  - Exception - Go: the Go SDK is a single module (`github.com/hyvor/sdk-go`) with one package per product (`.../talk`, `.../post`, ...), so it's synced to a single `hyvor/sdk-go` repo rather than one repo per product. Go only compiles the packages a consumer imports, so this still keeps their builds small, while avoiding cross-module version pinning between core and each product.
 - No unified client: each product is its own package with its own directly-constructed client class (`TalkClient`, `PostClient`, ...) - see "Client" above.
 - Github Actions based CI.
 - All inputs and outputs should be typed.
