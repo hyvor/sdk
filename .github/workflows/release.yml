@@ -1,0 +1,70 @@
+name: Release
+run-name: Release ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 1.0.0 (no "v" prefix)'
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        run: |
+          if ! grep -q "public const VERSION = '$VERSION';" php/packages/core/src/Version.php \
+            || ! grep -q "export const VERSION = '$VERSION';" js/packages/core/src/version.ts \
+            || ! grep -q "const Version = \"$VERSION\"" go/core/version.go; then
+            echo "The version constants are not $VERSION - run Prepare Release and merge its PR first."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "v$VERSION is already released."
+            exit 1
+          fi
+
+  php:
+    needs: check
+    uses: ./.github/workflows/php-publish.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
+
+  js:
+    needs: check
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/js-publish.yml
+    with:
+      version: ${{ inputs.version }}
+
+  go:
+    needs: check
+    uses: ./.github/workflows/go-publish.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
+
+  tag:
+    needs: [php, js, go]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --generate-notes

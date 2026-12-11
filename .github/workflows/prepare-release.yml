@@ -1,0 +1,57 @@
+name: Prepare Release
+run-name: Prepare Release ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 1.0.0 (no "v" prefix)'
+        required: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Validate version
+        run: |
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || {
+            echo "\"$VERSION\" is not a semver version (ex: 1.0.0, without a \"v\" prefix)."
+            exit 1
+          }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bump versions
+        run: |
+          minor="$(echo "$VERSION" | cut -d. -f1,2)"
+
+          sed -i "s/public const VERSION = '[^']*';/public const VERSION = '$VERSION';/" php/packages/core/src/Version.php
+          sed -i "s/export const VERSION = '[^']*';/export const VERSION = '$VERSION';/" js/packages/core/src/version.ts
+          sed -i "s/const Version = \"[^\"]*\"/const Version = \"$VERSION\"/" go/core/version.go
+
+          sed -i -E "s/(\"version\": )\"[^\"]*\"/\1\"$VERSION\"/; s/(\"hyvor\/sdk-core\": )\"[^\"]*\"/\1\"^$minor\"/" php/packages/*/composer.json
+          sed -i -E "s/(\"version\": )\"[^\"]*\"/\1\"$VERSION\"/; s/(\"@hyvor\/sdk-core\": )\"[^\"]*\"/\1\"^$VERSION\"/" js/packages/*/package.json
+
+          cd js && npm install --package-lock-only
+
+      - uses: actions/create-github-app-token@v2
+        id: app-token
+        with:
+          app-id: ${{ secrets.SDK_BOT_APP_ID }}
+          private-key: ${{ secrets.SDK_BOT_PRIVATE_KEY }}
+
+      - name: Open the PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: release/${{ inputs.version }}
+          commit-message: 'release: ${{ inputs.version }}'
+          title: 'release ${{ inputs.version }}'
+          body: |
+            Bumps every package to ${{ inputs.version }}. After merging, run the Release workflow with ${{ inputs.version }}.
