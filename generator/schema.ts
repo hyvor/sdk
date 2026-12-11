@@ -353,7 +353,31 @@ export function computeEndpointGroups(
     };
 }
 
+function isNullSchema(schema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject): boolean {
+    return !('$ref' in schema) && Array.isArray(schema.enum) && schema.enum.length === 1 && schema.enum[0] === null;
+}
+
+function normalizeNullUnions(node: unknown): void {
+    if (Array.isArray(node)) {
+        node.forEach(normalizeNullUnions);
+        return;
+    }
+    if (!node || typeof node !== 'object') {
+        return;
+    }
+
+    const schema = node as OpenAPIV3.SchemaObject;
+    if (schema.oneOf?.some(isNullSchema)) {
+        schema.oneOf = schema.oneOf.filter(variant => !isNullSchema(variant));
+        schema.nullable = true;
+    }
+
+    Object.values(node).forEach(normalizeNullUnions);
+}
+
 export function processSchema(schema: OpenAPIV3.Document, product: Product): ProcessedSchema {
+    normalizeNullUnions(schema);
+
     const config = PRODUCT_CONFIG[product];
     const { org, resource, inlineResponses } = computeEndpointGroups(schema, config);
 
