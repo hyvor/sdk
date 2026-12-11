@@ -26,6 +26,11 @@ on:
       version:
         description: 'Version to publish, e.g. 1.0.0 (no "v" prefix)'
         required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 jobs:
   publish:
@@ -118,7 +123,7 @@ jobs:
         run: |
           # fetching through the proxy caches it (and lists it on pkg.go.dev)
           # right away, instead of on the first user's `go get`
-          for attempt in 1 2 3 4 5; do
+          for _ in 1 2 3 4 5; do
             curl -sSf "https://proxy.golang.org/github.com/hyvor/sdk-go/@v/$TAG.info" && exit 0
             sleep 10
           done

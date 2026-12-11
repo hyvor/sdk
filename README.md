@@ -56,6 +56,12 @@ product, or pick up a spec change:
    product's output directory entirely - commit the diff rather than hand-editing generated files.
 3. Review the diff and run the affected language's tests (see [DEV.md](DEV.md)).
 
+## Automation
+
+- `sync-specs.yml` runs daily, fetches each product's spec from `https://{product}.hyvor.com/api/doc/console.json` and opens a PR on `spec-sync/{product}` if it changed
+- releasing: see [DEV.md](DEV.md#releasing)
+- needs `SDK_BOT_APP_ID` and `SDK_BOT_PRIVATE_KEY` secrets (GitHub App with contents and pull requests write on this repo)
+
 ## Development
 
 See [DEV.md](DEV.md) for running each language's test suite (with or without Docker).
