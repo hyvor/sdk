@@ -1,3 +1,9 @@
+export interface AnalyticsStatsResponse {
+    sends: number;
+    bounce_rate: number;
+    complaint_rate: number;
+}
+
 export interface ApiKey {
     id: number;
     name: string;
@@ -150,6 +156,16 @@ export enum SendRecipientType {
     TO = 'to',
     CC = 'cc',
     BCC = 'bcc',
+}
+
+export interface SendsRetryResponse {
+    retried_recipients: number;
+    send: Send;
+}
+
+export interface SendsSendResponse {
+    id: number;
+    message_id: string;
 }
 
 export interface Suppression {

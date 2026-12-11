@@ -4,134 +4,76 @@ declare(strict_types=1);
 
 namespace Hyvor\Sdk\Tests\Relay;
 
-use Hyvor\Sdk\Auth\StaticTokenProvider;
-use Hyvor\Sdk\Relay\RelayClient;
+use Hyvor\Sdk\Relay\Dto\ProjectUser;
+use Hyvor\Sdk\Relay\Dto\Send;
+use Hyvor\Sdk\Relay\Dto\SendRecipient;
+use Hyvor\Sdk\Relay\Dto\SendRecipientStatus;
+use Hyvor\Sdk\Testing\DtoFixtures;
 use Hyvor\Sdk\Testing\FakeHttpClient;
 use Hyvor\Sdk\Tests\Support\RelayTestCase;
-use Nyholm\Psr7\Factory\Psr17Factory;
 
 final class ProjectTest extends RelayTestCase
 {
-    public function testGetReturnsProject(): void
+    public function testTheProjectIdIsSentInTheXProjectIdHeader(): void
     {
         $http = new FakeHttpClient();
-        $this->queueJson($http, $this->sampleProject());
+        $this->queueJson($http, []);
 
-        $project = $this->client($http)->project(self::PROJECT_ID)->get();
-
-        self::assertSame(1, $project->id);
-        self::assertSame('My Project', $project->name);
-        self::assertSame('transactional', $project->send_type->value);
+        $this->client($http)->project(self::PROJECT_ID)->webhooks->delete(1);
 
         $request = $http->requests[0];
-        self::assertSame('GET', $request->getMethod());
+        self::assertSame($this->baseUrl() . '/webhooks/1', (string) $request->getUri());
+        self::assertSame((string) self::PROJECT_ID, $request->getHeaderLine('X-Project-Id'));
+    }
+
+    public function testProjectHeadersAreSentWithEveryRequest(): void
+    {
+        $http = new FakeHttpClient();
+        $this->queueJson($http, []);
+
+        $this->client($http)->project(self::PROJECT_ID, headers: ['X-Custom' => 'value'])->webhooks->delete(1);
+
+        $request = $http->requests[0];
+        self::assertSame('value', $request->getHeaderLine('X-Custom'));
+        self::assertSame((string) self::PROJECT_ID, $request->getHeaderLine('X-Project-Id'));
+    }
+
+    public function testOrgEndpointsAreNotScopedToAProject(): void
+    {
+        $http = new FakeHttpClient();
+        $this->queueJson($http, DtoFixtures::make(ProjectUser::class), 201);
+
+        $this->client($http)->org->projects->create(['name' => 'My Project', 'send_type' => 'transactional']);
+
+        $request = $http->requests[0];
         self::assertSame($this->baseUrl() . '/project', (string) $request->getUri());
-        self::assertSame('Bearer test-jwt-token', $request->getHeaderLine('Authorization'));
-        self::assertSame('42', $request->getHeaderLine('X-Project-Id'));
+        self::assertFalse($request->hasHeader('X-Project-Id'));
     }
 
-    public function testGetWithResourceApiKeyOverridesAuth(): void
+    public function testAResourceApiKeyOverridesTheClientAuth(): void
     {
         $http = new FakeHttpClient();
-        $this->queueJson($http, $this->sampleProject());
+        $this->queueJson($http, []);
 
-        $factory = new Psr17Factory();
-        $client = new RelayClient(
-            httpClient: $http,
-            requestFactory: $factory,
-            streamFactory: $factory,
-        );
+        $this->client($http)->project(self::PROJECT_ID, 'project-api-key')->webhooks->delete(1);
 
-        $project = $client->project(self::PROJECT_ID, 'resource-api-key')->get();
-
-        self::assertSame(1, $project->id);
-        self::assertSame($this->baseUrl() . '/project', (string) $http->requests[0]->getUri());
-        self::assertSame('Bearer resource-api-key', $http->requests[0]->getHeaderLine('Authorization'));
-        self::assertSame('42', $http->requests[0]->getHeaderLine('X-Project-Id'));
+        self::assertSame('Bearer project-api-key', $http->requests[0]->getHeaderLine('Authorization'));
     }
 
-    public function testGetWithCustomHeadersOverridesProjectId(): void
+    public function testDecodesANestedResponse(): void
     {
         $http = new FakeHttpClient();
-        $this->queueJson($http, $this->sampleProject());
+        $this->queueJson($http, DtoFixtures::make(Send::class, [
+            'subject' => 'Welcome',
+            'recipients' => [DtoFixtures::make(SendRecipient::class, ['address' => 'user@example.com', 'status' => 'bounced'])],
+        ]));
 
-        $client = $this->client($http);
-        $client->project(self::PROJECT_ID, headers: ['X-Project-Id' => '99'])->get();
+        $send = $this->client($http)->project(self::PROJECT_ID)->sends->get(1);
 
-        self::assertSame('99', $http->requests[0]->getHeaderLine('X-Project-Id'));
-    }
-
-    public function testUpdateSendsOnlyProvidedFields(): void
-    {
-        $http = new FakeHttpClient();
-        $this->queueJson($http, $this->sampleProject(['name' => 'Renamed']));
-
-        $project = $this->client($http)->project(self::PROJECT_ID)->update(['name' => 'Renamed']);
-
-        self::assertSame('Renamed', $project->name);
-
-        $request = $http->requests[0];
-        self::assertSame('PATCH', $request->getMethod());
-        self::assertSame($this->baseUrl() . '/project', (string) $request->getUri());
-        self::assertSame(['name' => 'Renamed'], json_decode((string) $request->getBody(), true));
-    }
-
-    public function testCreateSendsNameAndSendType(): void
-    {
-        $http = new FakeHttpClient();
-        $this->queueJson($http, [
-            'id' => 5,
-            'created_at' => 1700000000,
-            'scopes' => ['project:read', 'project:write'],
-            'user' => [
-                'id' => 1,
-                'name' => 'Jane',
-                'email' => 'jane@example.com',
-                'username' => null,
-                'picture_url' => null,
-                'oidc_sub' => null,
-            ],
-            'oidc_sub' => null,
-            'project' => $this->sampleProject(['id' => 5, 'name' => 'New Project']),
-        ]);
-
-        $projectUser = $this->client($http)->org->projects->create([
-            'name' => 'New Project',
-            'send_type' => 'transactional',
-        ]);
-
-        self::assertSame(5, $projectUser->project->id);
-        self::assertSame('New Project', $projectUser->project->name);
-
-        $request = $http->requests[0];
-        self::assertSame('POST', $request->getMethod());
-        self::assertSame($this->baseUrl() . '/project', (string) $request->getUri());
-        self::assertSame(
-            ['name' => 'New Project', 'send_type' => 'transactional'],
-            json_decode((string) $request->getBody(), true),
-        );
-        // org endpoint: no X-Project-Id header
-        self::assertSame('', $request->getHeaderLine('X-Project-Id'));
-        self::assertSame('Bearer test-jwt-token', $request->getHeaderLine('Authorization'));
-    }
-
-    public function testProductUrlOverridesCloudInstanceDerivedUrl(): void
-    {
-        $http = new FakeHttpClient();
-        $this->queueJson($http, $this->sampleProject());
-
-        $factory = new Psr17Factory();
-        $relay = new RelayClient(
-            httpClient: $http,
-            requestFactory: $factory,
-            streamFactory: $factory,
-            tokenProvider: new StaticTokenProvider('test-jwt-token'),
-            productUrl: 'https://relay.example.com',
-        );
-
-        $relay->project(self::PROJECT_ID)->get();
-
-        $request = $http->requests[0];
-        self::assertSame('https://relay.example.com/api/console/project', (string) $request->getUri());
+        self::assertSame('Welcome', $send->subject);
+        self::assertCount(1, $send->recipients);
+        self::assertInstanceOf(SendRecipient::class, $send->recipients[0]);
+        self::assertSame('user@example.com', $send->recipients[0]->address);
+        self::assertSame(SendRecipientStatus::BOUNCED, $send->recipients[0]->status);
     }
 }

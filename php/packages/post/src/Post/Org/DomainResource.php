@@ -20,6 +20,10 @@ final class DomainResource
     }
 
     /**
+     * Get domains of the current organization
+     *
+     * Get all sending domains registered by the current organization.
+     *
      * GET /api/console/domains
      *
      * @return Domain[]
@@ -34,6 +38,10 @@ final class DomainResource
     }
 
     /**
+     * Create a domain
+     *
+     * Registers a new sending domain for the current organization. The domain must be verified before it can be used to send emails.
+     *
      * POST /api/console/domains
      *
      * @param array{
@@ -50,6 +58,10 @@ final class DomainResource
     }
 
     /**
+     * Verify a domain
+     *
+     * Verifies the DNS records of a domain owned by the current organization.
+     *
      * POST /api/console/domains/{id}/verify
      *
      * @throws HyvorApiException
@@ -62,6 +74,10 @@ final class DomainResource
     }
 
     /**
+     * Delete a domain
+     *
+     * Deletes a domain owned by the current organization.
+     *
      * DELETE /api/console/domains/{id}
      *
      * @throws HyvorApiException

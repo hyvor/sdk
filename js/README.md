@@ -8,9 +8,10 @@ so you only install what you use.
 ```bash
 npm install @hyvor/sdk-talk   # Hyvor Talk
 npm install @hyvor/sdk-post   # Hyvor Post
+npm install @hyvor/sdk-relay  # Hyvor Relay
 ```
 
-Both packages depend on `@hyvor/sdk-core` (installed automatically) for the shared HTTP transport,
+Every package depends on `@hyvor/sdk-core` (installed automatically) for the shared HTTP transport,
 auth, and exceptions - you never install `@hyvor/sdk-core` yourself.
 
 Requires Node >= 18 (or another runtime with a global `fetch`, ex: Deno, Bun, modern browsers).
@@ -29,20 +30,20 @@ const talk = new TalkClient({
     cloudApiKey: 'your-cloud-api-key', // or tokenProvider: yourTokenProviderImplementation
 });
 
-// GET /api/console/v1/{id}/website - resource-level access to a specific website.
-// The cloud API key/token provider must have access to this website.
-const website = talk.website(websiteId);
-
 // POST /api/console/v1/websites - org-level endpoint, not scoped to one website
 const newWebsite = await talk.org.websites.create({
     name: 'My Blog',
     domain: 'blog.example.com',
 });
 
-// every Console API resource hangs off the website client, e.g.:
+// resource-level access to a specific website (the cloud API key/token
+// provider must have access to it)
 const domains = await talk.website(websiteId).domains.update({ domains: ['blog.example.com'] });
-const mods = await talk.website(websiteId).mods.list();
+const mod = await talk.website(websiteId).mods.create({ user_id: userId });
 ```
+
+`talk.website(websiteId)` exposes `domains` and `mods`, plus `delete()` for the website itself -
+matching the [Console API](https://talk.hyvor.com/docs/api-console).
 
 ### Hyvor Post
 
@@ -51,19 +52,53 @@ import { PostClient } from '@hyvor/sdk-post';
 
 const post = new PostClient({ cloudApiKey: 'your-cloud-api-key' });
 
+// org-level endpoints
+const created = await post.org.newsletters.create({ name: 'My Newsletter', subdomain: 'my-newsletter' });
+
 // resource-level access to a specific newsletter (the cloud API key/token
 // provider must have access to it)
 const newsletter = await post.newsletter(newsletterId).get();
-const updated = await post.newsletter(newsletterId).update({ name: 'My Newsletter' });
 
-const issues = await post.newsletter(newsletterId).issue.list();
-const subscribers = await post.newsletter(newsletterId).subscriber.list();
+const issues = await post.newsletter(newsletterId).issues.list();
+const subscribers = await post.newsletter(newsletterId).subscribers.list();
 ```
 
-Unlike Talk, Post has no org-level endpoints (there's no API to create a newsletter). Also unlike
-Talk, Post's Console API doesn't embed the newsletter's ID in the URL - every request instead
+`post.newsletter(newsletterId)` exposes `apiKeys`, `exports`, `imports`, `issues`, `lists`, `media`,
+`sendingProfiles`, `subscriberMetadata`, `subscribers`, `templates`, and `users`, plus
+`get()`/`update()`/`delete()` for the newsletter itself - matching the
+[Console API](https://post.hyvor.com/docs/api-console). `post.org` exposes `newsletters` and
+`domain`.
+
+Unlike Talk, Post's Console API doesn't embed the newsletter's ID in the URL - every request instead
 carries an `X-Newsletter-Id` header, which is how an org-level cloud API key (otherwise valid for
 every newsletter the org can access) resolves to one specific newsletter.
+
+### Hyvor Relay
+
+```ts
+import { Dto, RelayClient } from '@hyvor/sdk-relay';
+
+const relay = new RelayClient({ cloudApiKey: 'your-cloud-api-key' });
+
+// org-level endpoint
+const project = await relay.org.projects.create({ name: 'My Project', send_type: Dto.ProjectSendType.TRANSACTIONAL });
+
+// resource-level access to a specific project (the cloud API key/token
+// provider must have access to it)
+const sent = await relay.project(projectId).sends.send({
+    from: 'hello@example.com',
+    to: 'user@example.com',
+    subject: 'Welcome',
+    body_html: '<p>Hello!</p>',
+});
+
+const stats = await relay.project(projectId).analytics.stats({ period: '7d' });
+```
+
+`relay.project(projectId)` exposes `analytics`, `apiKeys`, `domains`, `projectUsers`, `sends`,
+`suppressions`, and `webhooks`, plus `get()`/`update()` for the project itself - matching the
+[Console API](https://relay.hyvor.com/docs/api-console). Like Post, requests are scoped to the
+project with an `X-Project-Id` header.
 
 ### Types
 
@@ -85,10 +120,10 @@ const status: PostDto.IssueStatus = PostDto.IssueStatus.SENT;
 
 ### Using both products together
 
-`TalkClient` and `PostClient` are fully independent - each builds its own token provider (and thus
-does its own JWT exchange) when constructed with `cloudApiKey`. If you use both products and want
-a single shared token/JWT instead of one per client, build a `TokenProvider` once and pass it to
-both:
+The product clients (`TalkClient`, `PostClient`, `RelayClient`) are fully independent - each builds
+its own token provider (and thus does its own JWT exchange) when constructed with `cloudApiKey`. If
+you use more than one product and want a single shared token/JWT instead of one per client, build a
+`TokenProvider` once and pass it to each:
 
 ```ts
 import { CloudApiKeyTokenProvider, FetchHttpClient, NullLogger } from '@hyvor/sdk-core';
@@ -114,7 +149,7 @@ resource (ex: one website). They can be used without any client-level auth:
 ```ts
 const talk = new TalkClient();
 
-const website = await talk.website(websiteId, 'your-product-api-key').get();
+const domains = await talk.website(websiteId, 'your-product-api-key').domains.update({ domains: ['blog.example.com'] });
 
 // org-level endpoints (like talk.org.websites.create()) are not supported this
 // way, since resource-level API keys are scoped to a single resource.
@@ -134,7 +169,7 @@ const talk = new TalkClient({
 });
 ```
 
-`PostClient` accepts the same options.
+Every product client accepts the same options.
 
 ### Self-hosted instances
 
@@ -157,7 +192,7 @@ exchange) - use `tokenProvider` instead.
 
 ### Authentication
 
-`TalkClient`/`PostClient` accept at most one of (both are optional - see resource-level API keys
+Every product client accepts at most one of (both are optional - see resource-level API keys
 above):
 
 - `cloudApiKey` - a Cloud API key created at `https://hyvor.com/account/org/api-keys`. The SDK
@@ -213,7 +248,7 @@ See [DEV.md](../DEV.md) at the repo root for running tests (with or without Dock
   SDK's reflection-based denormalizer.
 
 DTO fields mirror the publicly documented
-[Talk Console API](https://talk.hyvor.com/docs/api-console) /
-[Post Console API](https://post.hyvor.com/docs/api-console) one-to-one, except: request DTOs treat
+[Talk](https://talk.hyvor.com/docs/api-console), [Post](https://post.hyvor.com/docs/api-console),
+and [Relay](https://relay.hyvor.com/docs/api-console) Console APIs one-to-one, except: request DTOs treat
 an absent property as "omit this field" (so partial updates and list filters don't need every
-property set) - the same convention the PHP SDK uses.
+property set), and send a `null` property as a JSON `null`.

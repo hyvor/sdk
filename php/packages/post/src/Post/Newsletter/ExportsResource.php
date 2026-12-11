@@ -19,6 +19,10 @@ final class ExportsResource
     }
 
     /**
+     * Get subscriber exports
+     *
+     * Get all subscriber exports of the newsletter.
+     *
      * GET /api/console/export
      *
      * @return SubscriberExport[]
@@ -33,6 +37,10 @@ final class ExportsResource
     }
 
     /**
+     * Export subscribers
+     *
+     * Starts a new export of all subscribers of the newsletter.
+     *
      * POST /api/console/export
      *
      * @throws HyvorApiException

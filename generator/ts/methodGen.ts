@@ -1,6 +1,8 @@
-import { Endpoint, PathParam } from '../schema.ts';
+import { OpenAPIV3 } from 'openapi-types';
+import { endpointDocText } from '../helpers.ts';
+import { Endpoint, isFileSchema, PathParam, QueryParam } from '../schema.ts';
 import { TsFile } from './write.ts';
-import { DtoImportMap } from './types.ts';
+import { DtoImportMap, resolveSchemaType } from './types.ts';
 import { core } from './core.ts';
 
 /**
@@ -73,6 +75,38 @@ function buildPathExpr(suffix: string, pathParams: PathParam[]): string {
     return '`' + parts.join('') + '`';
 }
 
+function queryType(queryParams: QueryParam[], file: TsFile, dtoImports: DtoImportMap): string {
+    const props = queryParams.map(param => {
+        const { schema } = param;
+        const type = schema.enum
+            ? schema.enum.map(value => (value === null ? 'null' : `'${value}'`)).join(' | ') + (schema.nullable ? ' | null' : '')
+            : resolveSchemaType(schema, file, dtoImports);
+        return `${param.name}${param.required ? '' : '?'}: ${type}`;
+    });
+
+    return `{ ${props.join('; ')} }`;
+}
+
+function multipartType(schema: OpenAPIV3.SchemaObject, file: TsFile, dtoImports: DtoImportMap): string {
+    const required = new Set(schema.required ?? []);
+    const props = Object.entries(schema.properties ?? {}).map(([propName, propSchema]) => {
+        const type = isFileSchema(propSchema as OpenAPIV3.SchemaObject)
+            ? file.use(core('UploadedFile'), 'type')
+            : resolveSchemaType(propSchema as OpenAPIV3.SchemaObject, file, dtoImports);
+        return `${propName}${required.has(propName) ? '' : '?'}: ${type}`;
+    });
+
+    return `{ ${props.join('; ')} }`;
+}
+
+function multipartPartsExpr(schema: OpenAPIV3.SchemaObject, files: boolean): string {
+    const entries = Object.entries(schema.properties ?? {})
+        .filter(([, propSchema]) => isFileSchema(propSchema as OpenAPIV3.SchemaObject) === files)
+        .map(([propName]) => `${propName}: data.${propName}`);
+
+    return entries.length === 0 ? '{}' : `{ ${entries.join(', ')} }`;
+}
+
 export function renderMethod(
     endpoint: Endpoint,
     docPath: string,
@@ -82,12 +116,17 @@ export function renderMethod(
     dtoImports: DtoImportMap,
 ): string {
     const name = endpoint.methodName;
+    const multipart = endpoint.multipartSchema;
     const hasData = endpoint.requestSchemaName !== null;
+    const hasQuery = endpoint.queryParams.length > 0;
+    const queryRequired = endpoint.queryParams.some(param => param.required);
 
     const requestOptionsType = file.use(core('RequestOptions'), 'type');
     const params = [
         ...endpoint.pathParams.map(param => `${param.name}: ${pathParamType(param)}`),
         ...(hasData ? [`data: ${file.use(dtoImports[endpoint.requestSchemaName!], 'type')}`] : []),
+        ...(multipart ? [`data: ${multipartType(multipart, file, dtoImports)}`] : []),
+        ...(hasQuery ? [`query: ${queryType(endpoint.queryParams, file, dtoImports)}${queryRequired ? '' : ' = {}'}`] : []),
         `options?: ${requestOptionsType}`,
     ].join(', ');
 
@@ -105,9 +144,12 @@ export function renderMethod(
         returnType = 'unknown';
     }
 
-    const pathExpr = wrapPath(buildPathExpr(endpoint.suffix, endpoint.pathParams));
+    const queryExpr = hasQuery ? ` + ${file.use(core('buildQueryString'), 'value')}(query)` : '';
+    const pathExpr = wrapPath(buildPathExpr(endpoint.suffix, endpoint.pathParams)) + queryExpr;
     const dataExpr = hasData ? 'data' : 'null';
-    const requestCall = `${caller.requestReceiver}.request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, options)`;
+    const requestCall = multipart
+        ? `${caller.requestReceiver}.requestMultipart('${endpoint.httpMethod}', ${pathExpr}, ${multipartPartsExpr(multipart, false)}, ${multipartPartsExpr(multipart, true)}, options)`
+        : `${caller.requestReceiver}.request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, options)`;
 
     const bodyLines: string[] = [];
     if (endpoint.response.shape === 'void') {
@@ -126,6 +168,7 @@ export function renderMethod(
 
     return [
         '    /**',
+        ...endpointDocText(endpoint.summary, endpoint.description).map(line => line ? `     * ${line}` : '     *'),
         `     * ${endpoint.httpMethod} ${docPath}`,
         '     */',
         `    async ${name}(${params}): Promise<${returnType}> {`,

@@ -20,6 +20,10 @@ final class WebhooksResource
     }
 
     /**
+     * Get all webhooks
+     *
+     * Returns all webhooks configured for the project, including their secrets.
+     *
      * GET /api/console/webhooks
      *
      * @return Webhook[]
@@ -34,6 +38,10 @@ final class WebhooksResource
     }
 
     /**
+     * Create a webhook
+     *
+     * Creates a new webhook for the project and returns its signing secret.
+     *
      * POST /api/console/webhooks
      *
      * @param array{
@@ -52,6 +60,10 @@ final class WebhooksResource
     }
 
     /**
+     * Delete a webhook
+     *
+     * Permanently deletes a webhook.
+     *
      * DELETE /api/console/webhooks/{id}
      *
      * @throws HyvorApiException
@@ -62,6 +74,10 @@ final class WebhooksResource
     }
 
     /**
+     * Update a webhook
+     *
+     * Updates the URL, description, or events of a webhook.
+     *
      * PATCH /api/console/webhooks/{id}
      *
      * @param array{
@@ -80,13 +96,17 @@ final class WebhooksResource
     }
 
     /**
+     * Get webhook deliveries
+     *
+     * Returns delivery attempts for webhooks of the project.
+     *
      * GET /api/console/webhooks/deliveries
      *
      * @return WebhookDelivery[]
      *
      * @throws HyvorApiException
      */
-    public function listdeliveries(?RequestOptions $options = null): array
+    public function listDeliveries(?RequestOptions $options = null): array
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/webhooks/deliveries'), null, $options);
 

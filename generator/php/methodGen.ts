@@ -1,8 +1,12 @@
 import { OpenAPIV3 } from 'openapi-types';
-import { Endpoint, PathParam } from '../schema.ts';
+import { endpointDocText } from '../helpers.ts';
+import { Endpoint, isFileSchema, PathParam, queryParamsSchema } from '../schema.ts';
 import { PhpFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
 import { renderRequestArrayShapeLines } from './requestShape.ts';
+
+const QUERY_STRING_FQCN = 'Hyvor\\Sdk\\Http\\QueryString';
+const UPLOADED_FILE_FQCN = 'Hyvor\\Sdk\\Http\\UploadedFile';
 
 /**
  * Where a method sends its request through and denormalizes its response
@@ -72,6 +76,31 @@ function buildPathExpr(suffix: string, pathParams: PathParam[]): string {
     return parts.join(' . ');
 }
 
+function renderMultipartShapeLines(
+    schema: OpenAPIV3.SchemaObject,
+    file: PhpFile,
+    schemaRegistry: Record<string, OpenAPIV3.SchemaObject>,
+): string[] {
+    const required = new Set(schema.required ?? []);
+
+    return Object.entries(schema.properties ?? {}).map(([propName, propSchema]) => {
+        const optional = required.has(propName) ? '' : '?';
+        if (isFileSchema(propSchema as OpenAPIV3.SchemaObject)) {
+            return `${propName}${optional}: ${file.use(UPLOADED_FILE_FQCN)},`;
+        }
+        return renderRequestArrayShapeLines({ type: 'object', properties: { [propName]: propSchema }, required: [...required] }, schemaRegistry)[0];
+    });
+}
+
+function multipartPartsExpr(schema: OpenAPIV3.SchemaObject, files: boolean): string {
+    const required = new Set(schema.required ?? []);
+    const entries = Object.entries(schema.properties ?? {})
+        .filter(([, propSchema]) => isFileSchema(propSchema as OpenAPIV3.SchemaObject) === files)
+        .map(([propName]) => `'${propName}' => $data['${propName}']${required.has(propName) ? '' : ' ?? null'}`);
+
+    return `[${entries.join(', ')}]`;
+}
+
 export function renderMethod(
     endpoint: Endpoint,
     docPath: string,
@@ -83,12 +112,16 @@ export function renderMethod(
     schemaRegistry: Record<string, OpenAPIV3.SchemaObject>,
 ): string {
     const name = endpoint.methodName;
-    const hasData = endpoint.requestSchemaName !== null;
+    const multipart = endpoint.multipartSchema;
+    const hasData = endpoint.requestSchemaName !== null || multipart !== null;
     const dataExpr = hasData ? '$data' : 'null';
+    const hasQuery = endpoint.queryParams.length > 0;
+    const queryRequired = endpoint.queryParams.some(param => param.required);
 
     const params = [
         ...endpoint.pathParams.map(param => `${param.phpType} $${param.name}`),
         ...(hasData ? ['array $data'] : []),
+        ...(hasQuery ? [queryRequired ? 'array $query' : 'array $query = []'] : []),
         '?RequestOptions $options = null',
     ].join(', ');
 
@@ -106,16 +139,30 @@ export function renderMethod(
         returnDoc = 'array<mixed>';
     }
 
-    const docLines = [`     * ${endpoint.httpMethod} ${docPath}`];
+    const docLines = [
+        ...endpointDocText(endpoint.summary, endpoint.description).map(line => line ? `     * ${line}` : '     *'),
+        `     * ${endpoint.httpMethod} ${docPath}`,
+    ];
 
     if (hasData) {
-        const schema = requestSchemas[endpoint.requestSchemaName!];
         docLines.push('     *');
         docLines.push('     * @param array{');
-        for (const line of renderRequestArrayShapeLines(schema, schemaRegistry)) {
+        const lines = multipart
+            ? renderMultipartShapeLines(multipart, file, schemaRegistry)
+            : renderRequestArrayShapeLines(requestSchemas[endpoint.requestSchemaName!], schemaRegistry);
+        for (const line of lines) {
             docLines.push(`     *     ${line}`);
         }
         docLines.push('     * } $data');
+    }
+
+    if (hasQuery) {
+        docLines.push('     *');
+        docLines.push('     * @param array{');
+        for (const line of renderRequestArrayShapeLines(queryParamsSchema(endpoint.queryParams), schemaRegistry)) {
+            docLines.push(`     *     ${line}`);
+        }
+        docLines.push('     * } $query');
     }
 
     if (returnDoc) {
@@ -126,8 +173,11 @@ export function renderMethod(
     docLines.push('     *');
     docLines.push('     * @throws HyvorApiException');
 
-    const pathExpr = wrapPath(buildPathExpr(endpoint.suffix, endpoint.pathParams));
-    const requestCall = `${caller.requestReceiver}->request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, $options)`;
+    const queryExpr = hasQuery ? ` . ${file.use(QUERY_STRING_FQCN)}::build($query)` : '';
+    const pathExpr = wrapPath(buildPathExpr(endpoint.suffix, endpoint.pathParams)) + queryExpr;
+    const requestCall = multipart
+        ? `${caller.requestReceiver}->requestMultipart('${endpoint.httpMethod}', ${pathExpr}, ${multipartPartsExpr(multipart, false)}, ${multipartPartsExpr(multipart, true)}, $options)`
+        : `${caller.requestReceiver}->request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, $options)`;
 
     const bodyLines: string[] = [];
     if (endpoint.response.shape === 'void') {

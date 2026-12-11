@@ -28,6 +28,7 @@ export interface HttpRequest {
     url: string;
     headers: Record<string, string>;
     body?: string;
+    formData?: FormData;
 }
 
 export interface HttpResponse {
@@ -55,7 +56,7 @@ export class FetchHttpClient implements HttpClient {
         const response = await fetch(request.url, {
             method: request.method,
             headers: request.headers,
-            body: request.body,
+            body: request.formData ?? request.body,
         });
 
         const headers: Record<string, string> = {};
@@ -161,6 +162,70 @@ export function resolveProductBaseUrl(cloudInstance: string, product: string): s
     return `${url.protocol}//${product}.${url.host}`;
 }
 
+// --- Multipart -----------------------------------------------------------
+
+/**
+ * A file to upload in a `multipart/form-data` request.
+ */
+export interface UploadedFile {
+    filename: string;
+    contents: Blob | Uint8Array | string;
+    contentType?: string;
+}
+
+function buildFormData(
+    fields: Record<string, string | number | boolean | null | undefined>,
+    files: Record<string, UploadedFile | null | undefined>,
+): FormData {
+    const form = new FormData();
+
+    for (const [name, value] of Object.entries(fields)) {
+        if (value !== null && value !== undefined) {
+            form.append(name, String(value));
+        }
+    }
+
+    for (const [name, file] of Object.entries(files)) {
+        if (file !== null && file !== undefined) {
+            const blob = file.contents instanceof Blob
+                ? file.contents
+                : new Blob([file.contents], { type: file.contentType ?? 'application/octet-stream' });
+            form.append(name, blob, file.filename);
+        }
+    }
+
+    return form;
+}
+
+// --- Query string --------------------------------------------------------
+
+/**
+ * Builds a request path's query string (ex: `?limit=10&tags[]=a&tags[]=b`)
+ * from an endpoint's query parameters, skipping nulls and undefined.
+ *
+ * @internal
+ */
+export function buildQueryString(query: object): string {
+    const pairs: string[] = [];
+
+    for (const [name, value] of Object.entries(query)) {
+        if (value === null || value === undefined) {
+            continue;
+        }
+
+        if (Array.isArray(value)) {
+            for (const item of value) {
+                pairs.push(`${encodeURIComponent(name + '[]')}=${encodeURIComponent(String(item))}`);
+            }
+            continue;
+        }
+
+        pairs.push(`${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`);
+    }
+
+    return pairs.length === 0 ? '' : '?' + pairs.join('&');
+}
+
 // --- Transport -----------------------------------------------------------
 
 export interface TransportConfig {
@@ -214,6 +279,27 @@ export class Transport {
         extraHeaders: Record<string, string> = {},
     ): Promise<unknown> {
         return this.execute(options, () => this.buildRequest(method, path, jsonBody, apiKeyOverride, options, extraHeaders));
+    }
+
+    /**
+     * Sends a `multipart/form-data` request, for endpoints that accept file
+     * uploads.
+     *
+     * @throws HyvorApiException
+     */
+    async requestMultipart(
+        method: string,
+        path: string,
+        fields: Record<string, string | number | boolean | null | undefined>,
+        files: Record<string, UploadedFile | null | undefined>,
+        options?: RequestOptions,
+        apiKeyOverride?: string | null,
+        extraHeaders: Record<string, string> = {},
+    ): Promise<unknown> {
+        return this.execute(options, async () => ({
+            ...(await this.buildRequest(method, path, null, apiKeyOverride, options, extraHeaders)),
+            formData: buildFormData(fields, files),
+        }));
     }
 
     /**

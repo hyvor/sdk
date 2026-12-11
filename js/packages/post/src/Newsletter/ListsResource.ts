@@ -10,6 +10,10 @@ export class ListsResource {
     }
 
     /**
+     * Create a list
+     *
+     * Creates a new subscriber list for the newsletter.
+     *
      * POST /api/console/lists
      */
     async create(data: CreateListInput, options?: RequestOptions): Promise<List> {
@@ -19,6 +23,10 @@ export class ListsResource {
     }
 
     /**
+     * Delete a list
+     *
+     * Deletes a subscriber list. Subscribers on the list are not deleted, only unlinked from it.
+     *
      * DELETE /api/console/lists/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {
@@ -26,6 +34,10 @@ export class ListsResource {
     }
 
     /**
+     * Update a list
+     *
+     * Updates the name or description of a subscriber list.
+     *
      * PATCH /api/console/lists/{id}
      */
     async update(id: number, data: UpdateListInput, options?: RequestOptions): Promise<List> {

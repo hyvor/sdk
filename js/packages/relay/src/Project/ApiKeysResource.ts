@@ -10,6 +10,10 @@ export class ApiKeysResource {
     }
 
     /**
+     * Get all API keys
+     *
+     * Returns all API keys of the project. The raw key is not returned; only its metadata is.
+     *
      * GET /api/console/api-keys
      */
     async list(options?: RequestOptions): Promise<ApiKey[]> {
@@ -19,6 +23,10 @@ export class ApiKeysResource {
     }
 
     /**
+     * Create a new API key
+     *
+     * Creates a new API key for the project. The raw key is returned only once and must be stored securely.
+     *
      * POST /api/console/api-keys
      */
     async create(data: CreateApiKeyInput, options?: RequestOptions): Promise<ApiKey> {
@@ -28,6 +36,10 @@ export class ApiKeysResource {
     }
 
     /**
+     * Delete an API key
+     *
+     * Permanently deletes an API key. Requests made with the deleted key will be rejected immediately.
+     *
      * DELETE /api/console/api-keys/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {
@@ -35,6 +47,10 @@ export class ApiKeysResource {
     }
 
     /**
+     * Update an API key
+     *
+     * Updates the name, scopes, enabled status, or allowed IPs of an API key.
+     *
      * PATCH /api/console/api-keys/{id}
      */
     async update(id: number, data: UpdateApiKeyInput, options?: RequestOptions): Promise<ApiKey> {

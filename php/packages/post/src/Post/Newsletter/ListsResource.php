@@ -19,6 +19,10 @@ final class ListsResource
     }
 
     /**
+     * Create a list
+     *
+     * Creates a new subscriber list for the newsletter.
+     *
      * POST /api/console/lists
      *
      * @param array{
@@ -36,6 +40,10 @@ final class ListsResource
     }
 
     /**
+     * Delete a list
+     *
+     * Deletes a subscriber list. Subscribers on the list are not deleted, only unlinked from it.
+     *
      * DELETE /api/console/lists/{id}
      *
      * @throws HyvorApiException
@@ -46,6 +54,10 @@ final class ListsResource
     }
 
     /**
+     * Update a list
+     *
+     * Updates the name or description of a subscriber list.
+     *
      * PATCH /api/console/lists/{id}
      *
      * @param array{

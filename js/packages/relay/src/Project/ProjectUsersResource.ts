@@ -10,6 +10,10 @@ export class ProjectUsersResource {
     }
 
     /**
+     * Get all project users
+     *
+     * Returns all users that have access to the project.
+     *
      * GET /api/console/project-users
      */
     async list(options?: RequestOptions): Promise<ProjectUser[]> {
@@ -19,6 +23,10 @@ export class ProjectUsersResource {
     }
 
     /**
+     * Add a user to the project
+     *
+     * Adds an existing user to the project with the given scopes.
+     *
      * POST /api/console/project-users
      */
     async create(data: CreateProjectUserInput, options?: RequestOptions): Promise<ProjectUser> {
@@ -28,13 +36,21 @@ export class ProjectUsersResource {
     }
 
     /**
+     * Remove all users from the project
+     *
+     * Removes all project users except the owner.
+     *
      * DELETE /api/console/project-users
      */
-    async deleteall(options?: RequestOptions): Promise<void> {
+    async deleteAll(options?: RequestOptions): Promise<void> {
         await this.client.request('DELETE', this.client.path('/api/console/project-users'), null, options);
     }
 
     /**
+     * Remove a user from the project
+     *
+     * Removes a single user from the project.
+     *
      * DELETE /api/console/project-users/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {

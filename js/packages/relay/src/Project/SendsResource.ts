@@ -1,4 +1,4 @@
-import type { RetrySendInput, Send, SendContent, SendEmailInput } from '../Dto.js';
+import type { RetrySendInput, Send, SendContent, SendEmailInput, SendsRetryResponse, SendsSendResponse } from '../Dto.js';
 import type { Project } from '../Project.js';
 import type { RequestOptions } from '@hyvor/sdk-core';
 
@@ -10,6 +10,10 @@ export class SendsResource {
     }
 
     /**
+     * Get all sends
+     *
+     * Returns a paginated list of emails sent from the project.
+     *
      * GET /api/console/sends
      */
     async list(options?: RequestOptions): Promise<Send[]> {
@@ -19,13 +23,23 @@ export class SendsResource {
     }
 
     /**
+     * Send an email
+     *
+     * Sends an email from the project. Supports To, Cc, Bcc, attachments, and custom headers.
+     *
      * POST /api/console/sends
      */
-    async send(data: SendEmailInput, options?: RequestOptions): Promise<unknown> {
-        return await this.client.request('POST', this.client.path('/api/console/sends'), data, options);
+    async send(data: SendEmailInput, options?: RequestOptions): Promise<SendsSendResponse> {
+        const result = await this.client.request('POST', this.client.path('/api/console/sends'), data, options);
+
+        return this.client.transport.denormalize<SendsSendResponse>(result);
     }
 
     /**
+     * Get a send by ID
+     *
+     * Returns a single send including its recipients, attempts, and feedback.
+     *
      * GET /api/console/sends/{id}
      */
     async get(id: number, options?: RequestOptions): Promise<Send> {
@@ -35,25 +49,39 @@ export class SendsResource {
     }
 
     /**
+     * Retry a failed send
+     *
+     * Retries sending to failed recipients of a send. Already queued sends are rescheduled to now.
+     *
      * POST /api/console/sends/{id}/retry
      */
-    async retry(id: number, data: RetrySendInput, options?: RequestOptions): Promise<unknown> {
-        return await this.client.request('POST', this.client.path(`/api/console/sends/${id}/retry`), data, options);
+    async retry(id: number, data: RetrySendInput, options?: RequestOptions): Promise<SendsRetryResponse> {
+        const result = await this.client.request('POST', this.client.path(`/api/console/sends/${id}/retry`), data, options);
+
+        return this.client.transport.denormalize<SendsRetryResponse>(result);
     }
 
     /**
+     * Get a send by UUID
+     *
+     * Returns a single send by its public UUID.
+     *
      * GET /api/console/sends/uuid/{uuid}
      */
-    async getbyuuid(uuid: string, options?: RequestOptions): Promise<Send> {
+    async getByUuid(uuid: string, options?: RequestOptions): Promise<Send> {
         const result = await this.client.request('GET', this.client.path(`/api/console/sends/uuid/${encodeURIComponent(uuid)}`), null, options);
 
         return this.client.transport.denormalize<Send>(result);
     }
 
     /**
+     * Get send content by UUID
+     *
+     * Returns the stored content (HTML, text, headers, and raw) of a send by its UUID.
+     *
      * GET /api/console/sends/uuid/{uuid}/content
      */
-    async getcontent(uuid: string, options?: RequestOptions): Promise<SendContent> {
+    async getContent(uuid: string, options?: RequestOptions): Promise<SendContent> {
         const result = await this.client.request('GET', this.client.path(`/api/console/sends/uuid/${encodeURIComponent(uuid)}/content`), null, options);
 
         return this.client.transport.denormalize<SendContent>(result);

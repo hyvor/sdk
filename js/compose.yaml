@@ -9,3 +9,4 @@ services:
       - /app/packages/core/node_modules
       - /app/packages/talk/node_modules
       - /app/packages/post/node_modules
+      - /app/packages/relay/node_modules
