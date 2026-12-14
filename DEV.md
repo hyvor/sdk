@@ -139,10 +139,10 @@ touching a real package). Regenerating a package's `src/` overwrites it entirely
 `rm -rf`s the product's output directory first; for Go it removes only the files carrying the
 `Code generated` marker, then runs `gofmt` on the output, so `gofmt` must be on `PATH`) - re-run it and commit the diff rather than
 hand-editing generated files.
+
 ## Releasing
 
-1. Run `Prepare Release` with the version (ex: `0.2.0`), it opens a PR that bumps all versions
-2. Merge the PR
-3. Run `Release` with the same version, it publishes PHP, JS and Go and tags this repo
+1. Run the `Prepare Release` workflow with the new version (ex: `0.2.0`). It opens a PR that bumps every version.
+2. Merge the PR. This runs `release.yml`, which publishes PHP, JS and Go and tags this repo.
 
-Add `release.yml` as a trusted publisher in each `@hyvor/sdk-*` npm package.
+Each `@hyvor/sdk-*` npm package needs `release.yml` added as a trusted publisher.

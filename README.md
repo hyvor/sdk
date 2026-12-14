@@ -58,9 +58,9 @@ product, or pick up a spec change:
 
 ## Automation
 
-- `sync-specs.yml` runs daily, fetches each product's spec from `https://{product}.hyvor.com/api/doc/console.json` and opens a PR on `spec-sync/{product}` if it changed
-- releasing: see [DEV.md](DEV.md#releasing)
-- needs `SDK_BOT_APP_ID` and `SDK_BOT_PRIVATE_KEY` secrets (GitHub App with contents and pull requests write on this repo)
+- Every day, `sync-specs.yml` fetches each product's spec from `https://{product}.hyvor.com/api/doc/console.json`. If it changed, it opens a PR with the regenerated SDKs.
+- To release, see [DEV.md](DEV.md#releasing).
+- Both open PRs with the `SDK_PR_TOKEN` secret, a personal access token with contents and pull requests write access to this repo. The default workflow token can't be used, because tests don't run on PRs it opens.
 
 ## Development
 

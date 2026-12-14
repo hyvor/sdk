@@ -1,39 +1,41 @@
 name: Release
-run-name: Release ${{ inputs.version }}
 
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version to release, e.g. 1.0.0 (no "v" prefix)'
-        required: true
+  push:
+    branches: [main]
+    paths:
+      - php/packages/core/src/Version.php
+      - js/packages/core/src/version.ts
+      - go/core/version.go
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ inputs.version }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the version
+      - name: Read the version
+        id: version
         run: |
-          if ! grep -q "public const VERSION = '$VERSION';" php/packages/core/src/Version.php \
-            || ! grep -q "export const VERSION = '$VERSION';" js/packages/core/src/version.ts \
-            || ! grep -q "const Version = \"$VERSION\"" go/core/version.go; then
-            echo "The version constants are not $VERSION - run Prepare Release and merge its PR first."
+          version="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' go/core/version.go)"
+          if ! grep -q "public const VERSION = '$version';" php/packages/core/src/Version.php \
+            || ! grep -q "export const VERSION = '$version';" js/packages/core/src/version.ts; then
+            echo "Version.php and version.ts don't match go/core/version.go ($version)."
             exit 1
           fi
-          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
-            echo "v$VERSION is already released."
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already released."
             exit 1
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   php:
     needs: check
     uses: ./.github/workflows/php-publish.yml
     with:
-      version: ${{ inputs.version }}
+      version: ${{ needs.check.outputs.version }}
     secrets: inherit
 
   js:
@@ -43,17 +45,17 @@ jobs:
       id-token: write
     uses: ./.github/workflows/js-publish.yml
     with:
-      version: ${{ inputs.version }}
+      version: ${{ needs.check.outputs.version }}
 
   go:
     needs: check
     uses: ./.github/workflows/go-publish.yml
     with:
-      version: ${{ inputs.version }}
+      version: ${{ needs.check.outputs.version }}
     secrets: inherit
 
   tag:
-    needs: [php, js, go]
+    needs: [check, php, js, go]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -61,7 +63,7 @@ jobs:
       - name: Tag and release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           gh release create "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
