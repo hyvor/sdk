@@ -1,6 +1,6 @@
 import { pascalCase } from '../helpers.ts';
 import { Endpoint, ProcessedSchema, ProductConfig } from '../schema.ts';
-import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor } from '../testSamples.ts';
+import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor, sampleResourceId } from '../testSamples.ts';
 import { DtoImportMap } from './types.ts';
 
 const UPLOADED_FILE_FQCN = 'Hyvor\\Sdk\\Http\\UploadedFile';
@@ -81,7 +81,7 @@ export function generateEndpointsTestFile(
         '',
         `final class EndpointsTest extends ${productPascal}TestCase`,
         '{',
-        `    private const ID = ${SAMPLE_ID};`,
+        `    private const ID = ${sampleResourceId(config)};`,
         '',
         '    /**',
         `     * @param Closure(${clientClass}): mixed $call`,

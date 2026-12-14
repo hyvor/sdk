@@ -1,4 +1,5 @@
 import { pascalCase } from '../helpers.ts';
+import { PRODUCT_CONFIG, Product, resourceIdParam } from '../schema.ts';
 import { PhpFile } from './write.ts';
 import { GeneratedFile } from './dto.ts';
 
@@ -25,6 +26,8 @@ export function generateProductClientFile(
     const resourcePascal = pascalCase(resourceName);
     const clientClassName = `${productPascal}Client`;
     const resourceClientClassName = resourcePascal;
+    const id = resourceIdParam(PRODUCT_CONFIG[product as Product]);
+    const idType = id.stringOnly ? 'string' : 'int|string';
 
     const file = new PhpFile(namespaceBase);
     file.declareClass(clientClassName);
@@ -48,7 +51,7 @@ export function generateProductClientFile(
         ' *',
         ' * // resource-level access, via a per-product API key, no client-level auth needed',
         ` * $client = new ${clientClassName}();`,
-        ` * $${resourceName} = $client->${resourceName}($${resourceName}Id, 'your-product-api-key');`,
+        ` * $${resourceName} = $client->${resourceName}($${id.name}, 'your-product-api-key');`,
         ' *',
         ' * // self-hosted: point directly at your own instance instead of *.hyvor.com',
         ` * $client = new ${clientClassName}(tokenProvider: $yourTokenProvider, productUrl: 'https://${product}.example.com');`,
@@ -98,7 +101,7 @@ export function generateProductClientFile(
         '    /**',
         `     * Resource-level access to a single ${resourceName}.`,
         '     *',
-        `     * @param int|string $${resourceName}Id The ${resourceName}'s ID.`,
+        `     * @param ${idType} $${id.name} ${id.description}`,
         '     * @param string|null $apiKey A resource-level API key scoped to this',
         `     *  ${resourceName}. If omitted, the client's org-level auth is used instead.`,
         '     * @param array<string, string> $headers Default headers merged into',
@@ -106,9 +109,9 @@ export function generateProductClientFile(
         '     *  sub-resources). Can be overridden per-call via',
         '     *  `RequestOptions::$headers`.',
         '     */',
-        `    public function ${resourceName}(int|string $${resourceName}Id, ?string $apiKey = null, array $headers = []): ${resourceClientClassName}`,
+        `    public function ${resourceName}(${idType} $${id.name}, ?string $apiKey = null, array $headers = []): ${resourceClientClassName}`,
         '    {',
-        `        return new ${resourceClientClassName}($this->transport, $${resourceName}Id, $apiKey, $headers);`,
+        `        return new ${resourceClientClassName}($this->transport, $${id.name}, $apiKey, $headers);`,
         '    }',
         '}',
     ].join('\n');

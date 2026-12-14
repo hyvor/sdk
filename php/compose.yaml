@@ -10,3 +10,4 @@ services:
       - /app/packages/talk/vendor
       - /app/packages/post/vendor
       - /app/packages/relay/vendor
+      - /app/packages/blogs/vendor
