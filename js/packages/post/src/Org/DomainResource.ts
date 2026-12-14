@@ -9,6 +9,10 @@ export class DomainResource {
     }
 
     /**
+     * Get domains of the current organization
+     *
+     * Get all sending domains registered by the current organization.
+     *
      * GET /api/console/domains
      */
     async list(options?: RequestOptions): Promise<Domain[]> {
@@ -18,6 +22,10 @@ export class DomainResource {
     }
 
     /**
+     * Create a domain
+     *
+     * Registers a new sending domain for the current organization. The domain must be verified before it can be used to send emails.
+     *
      * POST /api/console/domains
      */
     async create(data: CreateDomainInput, options?: RequestOptions): Promise<Domain> {
@@ -27,6 +35,10 @@ export class DomainResource {
     }
 
     /**
+     * Verify a domain
+     *
+     * Verifies the DNS records of a domain owned by the current organization.
+     *
      * POST /api/console/domains/{id}/verify
      */
     async verify(id: number, options?: RequestOptions): Promise<DomainVerifyResponse> {
@@ -36,6 +48,10 @@ export class DomainResource {
     }
 
     /**
+     * Delete a domain
+     *
+     * Deletes a domain owned by the current organization.
+     *
      * DELETE /api/console/domains/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {

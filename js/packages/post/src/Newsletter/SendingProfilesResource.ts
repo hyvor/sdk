@@ -10,6 +10,10 @@ export class SendingProfilesResource {
     }
 
     /**
+     * Get sending profiles
+     *
+     * Get all sending profiles of the newsletter.
+     *
      * GET /api/console/sending-profiles
      */
     async list(options?: RequestOptions): Promise<SendingProfile[]> {
@@ -19,6 +23,10 @@ export class SendingProfilesResource {
     }
 
     /**
+     * Create a sending profile
+     *
+     * Creates a new sending profile for the newsletter. The from email's domain must be a verified domain.
+     *
      * POST /api/console/sending-profiles
      */
     async create(data: CreateSendingProfileInput, options?: RequestOptions): Promise<SendingProfile> {
@@ -28,6 +36,10 @@ export class SendingProfilesResource {
     }
 
     /**
+     * Delete a sending profile
+     *
+     * Deletes a non-system sending profile of the newsletter. The system sending profile cannot be deleted.
+     *
      * DELETE /api/console/sending-profiles/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<SendingProfile[]> {
@@ -37,6 +49,10 @@ export class SendingProfilesResource {
     }
 
     /**
+     * Update a sending profile
+     *
+     * Updates a sending profile of the newsletter.
+     *
      * PATCH /api/console/sending-profiles/{id}
      */
     async update(id: number, data: UpdateSendingProfileInput, options?: RequestOptions): Promise<SendingProfile> {

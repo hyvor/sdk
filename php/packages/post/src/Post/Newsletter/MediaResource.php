@@ -19,6 +19,10 @@ final class MediaResource
     }
 
     /**
+     * Upload media
+     *
+     * Uploads a media file to the given folder. Allowed extensions and size limits depend on the folder.
+     *
      * POST /api/console/media
      *
      * @param array{

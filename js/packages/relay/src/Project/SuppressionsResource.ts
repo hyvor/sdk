@@ -10,6 +10,10 @@ export class SuppressionsResource {
     }
 
     /**
+     * Get all suppressions
+     *
+     * Returns suppressed email addresses for the project.
+     *
      * GET /api/console/suppressions
      */
     async list(options?: RequestOptions): Promise<Suppression[]> {
@@ -19,6 +23,10 @@ export class SuppressionsResource {
     }
 
     /**
+     * Delete a suppression
+     *
+     * Removes an email address from the project suppressions list.
+     *
      * DELETE /api/console/suppressions/{id}
      */
     async delete(id: number, options?: RequestOptions): Promise<void> {

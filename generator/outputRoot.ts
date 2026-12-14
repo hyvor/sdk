@@ -33,3 +33,11 @@ export function resolveOutDir(language: GeneratorLanguage, product: Product, mod
 
     return path.join(LANGUAGE_PACKAGE_DIRS[language], 'packages', product, 'src');
 }
+
+export function resolveTestsDir(language: GeneratorLanguage, product: Product, mode: GenerateMode): string {
+    if (mode === 'tmp') {
+        return path.join(TMP_DIRS[language], 'tests', product);
+    }
+
+    return path.join(LANGUAGE_PACKAGE_DIRS[language], 'packages', product, 'tests');
+}

@@ -19,6 +19,10 @@ final class SendingProfilesResource
     }
 
     /**
+     * Get sending profiles
+     *
+     * Get all sending profiles of the newsletter.
+     *
      * GET /api/console/sending-profiles
      *
      * @return SendingProfile[]
@@ -33,6 +37,10 @@ final class SendingProfilesResource
     }
 
     /**
+     * Create a sending profile
+     *
+     * Creates a new sending profile for the newsletter. The from email's domain must be a verified domain.
+     *
      * POST /api/console/sending-profiles
      *
      * @param array{
@@ -54,6 +62,10 @@ final class SendingProfilesResource
     }
 
     /**
+     * Delete a sending profile
+     *
+     * Deletes a non-system sending profile of the newsletter. The system sending profile cannot be deleted.
+     *
      * DELETE /api/console/sending-profiles/{id}
      *
      * @return SendingProfile[]
@@ -68,6 +80,10 @@ final class SendingProfilesResource
     }
 
     /**
+     * Update a sending profile
+     *
+     * Updates a sending profile of the newsletter.
+     *
      * PATCH /api/console/sending-profiles/{id}
      *
      * @param array{

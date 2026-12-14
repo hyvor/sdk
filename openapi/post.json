@@ -318,7 +318,7 @@
     "/api/console/imports/limits": {
       "get": {
         "tags": [
-          "method:getlimits",
+          "method:getLimits",
           "group:imports"
         ],
         "summary": "Get subscriber import limits",
@@ -559,7 +559,7 @@
     "/api/console/issues/{id}/test": {
       "get": {
         "tags": [
-          "method:gettestdata",
+          "method:getTestData",
           "group:issues"
         ],
         "summary": "Get issue test data",
@@ -610,7 +610,7 @@
       },
       "post": {
         "tags": [
-          "method:sendtest",
+          "method:sendTest",
           "group:issues"
         ],
         "summary": "Send a test issue email",
@@ -699,7 +699,7 @@
     "/api/console/issues/{id}/progress": {
       "get": {
         "tags": [
-          "method:getprogress",
+          "method:getProgress",
           "group:issues"
         ],
         "summary": "Get issue sending progress",
@@ -732,7 +732,7 @@
     "/api/console/issues/{id}/sends": {
       "get": {
         "tags": [
-          "method:listsends",
+          "method:listSends",
           "group:issues"
         ],
         "summary": "Get issue sends",
@@ -768,7 +768,7 @@
     "/api/console/issues/{id}/report": {
       "get": {
         "tags": [
-          "method:getreport",
+          "method:getReport",
           "group:issues"
         ],
         "summary": "Get issue report",
@@ -1480,7 +1480,7 @@
     "/api/console/subscribers/email/{email}": {
       "get": {
         "tags": [
-          "method:getbyemail",
+          "method:getByEmail",
           "group:subscribers"
         ],
         "summary": "Get a subscriber by email",
@@ -1529,7 +1529,7 @@
     "/api/console/subscribers/{id}/resend-opt-in": {
       "post": {
         "tags": [
-          "method:resendoptin",
+          "method:resendOptIn",
           "group:subscribers"
         ],
         "summary": "Resend opt-in confirmation email",
@@ -3382,8 +3382,8 @@
       "description": "method:start"
     },
     {
-      "name": "method:getlimits",
-      "description": "method:getlimits"
+      "name": "method:getLimits",
+      "description": "method:getLimits"
     },
     {
       "name": "group:issues",
@@ -3398,28 +3398,28 @@
       "description": "method:send"
     },
     {
-      "name": "method:gettestdata",
-      "description": "method:gettestdata"
+      "name": "method:getTestData",
+      "description": "method:getTestData"
     },
     {
-      "name": "method:sendtest",
-      "description": "method:sendtest"
+      "name": "method:sendTest",
+      "description": "method:sendTest"
     },
     {
       "name": "method:preview",
       "description": "method:preview"
     },
     {
-      "name": "method:getprogress",
-      "description": "method:getprogress"
+      "name": "method:getProgress",
+      "description": "method:getProgress"
     },
     {
-      "name": "method:listsends",
-      "description": "method:listsends"
+      "name": "method:listSends",
+      "description": "method:listSends"
     },
     {
-      "name": "method:getreport",
-      "description": "method:getreport"
+      "name": "method:getReport",
+      "description": "method:getReport"
     },
     {
       "name": "group:lists",
@@ -3462,12 +3462,12 @@
       "description": "group:subscribers"
     },
     {
-      "name": "method:getbyemail",
-      "description": "method:getbyemail"
+      "name": "method:getByEmail",
+      "description": "method:getByEmail"
     },
     {
-      "name": "method:resendoptin",
-      "description": "method:resendoptin"
+      "name": "method:resendOptIn",
+      "description": "method:resendOptIn"
     },
     {
       "name": "method:bulk",

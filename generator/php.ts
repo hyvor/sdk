@@ -1,11 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { pascalCase } from './helpers.ts';
-import { GenerateMode, resolveOutDir } from './outputRoot.ts';
+import { GenerateMode, resolveOutDir, resolveTestsDir } from './outputRoot.ts';
 import { getSchemas, PRODUCT_CONFIG, Product } from './schema.ts';
 import { buildDtoImportMap, generateDtoFiles } from './php/dto.ts';
 import { generateOrgFiles, generateResourceFiles } from './php/resources.ts';
 import { generateProductClientFile } from './php/clientTemplate.ts';
+import { generateEndpointsTestFile } from './php/endpointTests.ts';
 
 export function generatePhp(mode: GenerateMode, products?: Product[]) {
     const schemas = getSchemas();
@@ -40,6 +41,10 @@ export function generatePhp(mode: GenerateMode, products?: Product[]) {
             fs.writeFileSync(fullPath, file.content);
         }
 
-        console.log(`Generated ${files.length} files for "${product}" -> ${outDir}`);
+        const testPath = path.join(resolveTestsDir('php', product, mode), productNamespace, 'EndpointsTest.php');
+        fs.mkdirSync(path.dirname(testPath), { recursive: true });
+        fs.writeFileSync(testPath, generateEndpointsTestFile(product, processed, config, dtoImports));
+
+        console.log(`Generated ${files.length} files for "${product}" -> ${outDir}, and ${testPath}`);
     }
 }

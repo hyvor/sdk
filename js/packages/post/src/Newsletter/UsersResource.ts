@@ -10,6 +10,10 @@ export class UsersResource {
     }
 
     /**
+     * Get newsletter users
+     *
+     * Get all users of the newsletter.
+     *
      * GET /api/console/users
      */
     async list(options?: RequestOptions): Promise<User[]> {
@@ -19,6 +23,10 @@ export class UsersResource {
     }
 
     /**
+     * Add a newsletter user
+     *
+     * Adds a HYVOR user (identified by `user_id`) who is already a member of the organization to the newsletter.
+     *
      * POST /api/console/users
      */
     async create(data: CreateUserInput, options?: RequestOptions): Promise<User> {
@@ -28,6 +36,10 @@ export class UsersResource {
     }
 
     /**
+     * Remove a newsletter user
+     *
+     * Removes a user from the newsletter, identified by either its `id` or `user_id` (HYVOR user ID).
+     *
      * DELETE /api/console/users
      */
     async delete(data: DeleteUserInput, options?: RequestOptions): Promise<void> {

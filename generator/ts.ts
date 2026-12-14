@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { camelCase, pascalCase } from './helpers.ts';
-import { GenerateMode, resolveOutDir } from './outputRoot.ts';
+import { GenerateMode, resolveOutDir, resolveTestsDir } from './outputRoot.ts';
+import { generateEndpointsTestFile } from './ts/endpointTests.ts';
 import { getSchemas, PRODUCT_CONFIG, Product } from './schema.ts';
 import { buildDtoImportMap, generateDtoFile } from './ts/dto.ts';
 import { generateOrgFiles, generateResourceFiles } from './ts/resources.ts';
@@ -45,7 +46,11 @@ export function generateTs(mode: GenerateMode, products?: Product[]) {
             fs.writeFileSync(fullPath, file.content);
         }
 
-        console.log(`Generated ${files.length} files for "${product}" -> ${outDir}`);
+        const testPath = path.join(resolveTestsDir('ts', product, mode), 'Endpoints.test.ts');
+        fs.mkdirSync(path.dirname(testPath), { recursive: true });
+        fs.writeFileSync(testPath, generateEndpointsTestFile(product, processed, config, dtoImports));
+
+        console.log(`Generated ${files.length} files for "${product}" -> ${outDir}, and ${testPath}`);
     }
 }
 

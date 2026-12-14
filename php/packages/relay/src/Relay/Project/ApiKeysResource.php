@@ -19,6 +19,10 @@ final class ApiKeysResource
     }
 
     /**
+     * Get all API keys
+     *
+     * Returns all API keys of the project. The raw key is not returned; only its metadata is.
+     *
      * GET /api/console/api-keys
      *
      * @return ApiKey[]
@@ -33,6 +37,10 @@ final class ApiKeysResource
     }
 
     /**
+     * Create a new API key
+     *
+     * Creates a new API key for the project. The raw key is returned only once and must be stored securely.
+     *
      * POST /api/console/api-keys
      *
      * @param array{
@@ -51,6 +59,10 @@ final class ApiKeysResource
     }
 
     /**
+     * Delete an API key
+     *
+     * Permanently deletes an API key. Requests made with the deleted key will be rejected immediately.
+     *
      * DELETE /api/console/api-keys/{id}
      *
      * @throws HyvorApiException
@@ -61,6 +73,10 @@ final class ApiKeysResource
     }
 
     /**
+     * Update an API key
+     *
+     * Updates the name, scopes, enabled status, or allowed IPs of an API key.
+     *
      * PATCH /api/console/api-keys/{id}
      *
      * @param array{

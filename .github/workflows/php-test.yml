@@ -5,11 +5,11 @@ on:
     branches: [main]
     paths:
       - 'php/**'
-      - '.github/workflows/php.yml'
+      - '.github/workflows/php-test.yml'
   pull_request:
     paths:
       - 'php/**'
-      - '.github/workflows/php.yml'
+      - '.github/workflows/php-test.yml'
 
 defaults:
   run:

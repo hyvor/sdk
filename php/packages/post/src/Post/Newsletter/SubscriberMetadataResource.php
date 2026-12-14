@@ -19,6 +19,10 @@ final class SubscriberMetadataResource
     }
 
     /**
+     * Create a subscriber metadata definition
+     *
+     * Creates a new subscriber metadata definition for the newsletter.
+     *
      * POST /api/console/subscriber-metadata-definitions
      *
      * @param array{
@@ -36,6 +40,10 @@ final class SubscriberMetadataResource
     }
 
     /**
+     * Delete a subscriber metadata definition
+     *
+     * Deletes a subscriber metadata definition. Subscriber metadata values for this key are also removed.
+     *
      * DELETE /api/console/subscriber-metadata-definitions/{id}
      *
      * @throws HyvorApiException
@@ -46,6 +54,10 @@ final class SubscriberMetadataResource
     }
 
     /**
+     * Update a subscriber metadata definition
+     *
+     * Updates the name of a subscriber metadata definition.
+     *
      * PATCH /api/console/subscriber-metadata-definitions/{id}
      *
      * @param array{

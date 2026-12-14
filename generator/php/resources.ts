@@ -9,6 +9,7 @@ import { GeneratedFile } from './dto.ts';
 const TRANSPORT_FQCN = 'Hyvor\\Sdk\\Http\\Transport';
 const REQUEST_OPTIONS_FQCN = 'Hyvor\\Sdk\\RequestOptions';
 const HYVOR_API_EXCEPTION_FQCN = 'Hyvor\\Sdk\\Exceptions\\HyvorApiException';
+const UPLOADED_FILE_FQCN = 'Hyvor\\Sdk\\Http\\UploadedFile';
 
 // org endpoints address their full path directly - there's no per-instance
 // resource client to route the request path through.
@@ -127,6 +128,7 @@ export function generateResourceFiles(
     const allGroups = processed.endpoints.resource;
     const selfGroup = allGroups.find(group => group.name === resourceName) ?? null;
     const subGroups = allGroups.filter(group => group.name !== resourceName);
+    const hasMultipart = allGroups.some(group => group.endpoints.some(endpoint => endpoint.multipartSchema !== null));
 
     const clientClassName = pascalCase(resourceName);
     const clientFqcn = `${namespaceBase}\\${clientClassName}`;
@@ -213,6 +215,25 @@ export function generateResourceFiles(
         `    ): array {`,
         `        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, ${requestHeadersExpr});`,
         '    }',
+        ...(hasMultipart ? [
+            '',
+            '    /**',
+            '     * @param array<string, scalar|null> $fields',
+            `     * @param array<string, ${clientFile.use(UPLOADED_FILE_FQCN)}|null> $files`,
+            '     * @return array<mixed>',
+            '     *',
+            '     * @throws HyvorApiException',
+            '     */',
+            '    public function requestMultipart(',
+            '        string $method,',
+            '        string $path,',
+            '        array $fields,',
+            '        array $files,',
+            '        ?RequestOptions $options = null,',
+            '    ): array {',
+            `        return $this->transport->requestMultipart($method, $path, $fields, $files, $options, $this->apiKey, ${requestHeadersExpr});`,
+            '    }',
+        ] : []),
         ...(selfMethods.length ? ['', selfMethods.join('\n\n')] : []),
         '}',
     ].join('\n');

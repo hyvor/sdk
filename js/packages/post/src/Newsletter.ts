@@ -64,6 +64,10 @@ export class Newsletter {
     }
 
     /**
+     * Get the current newsletter
+     *
+     * Get the current newsletter, as resolved from the API key used to authenticate the request.
+     *
      * GET /api/console/newsletter
      */
     async get(options?: RequestOptions): Promise<Newsletter2> {
@@ -73,6 +77,10 @@ export class Newsletter {
     }
 
     /**
+     * Delete the current newsletter
+     *
+     * Deletes the current newsletter, as resolved from the API key used to authenticate the request.
+     *
      * DELETE /api/console/newsletter
      */
     async delete(options?: RequestOptions): Promise<void> {
@@ -80,6 +88,10 @@ export class Newsletter {
     }
 
     /**
+     * Update the current newsletter
+     *
+     * Updates the current newsletter, as resolved from the API key used to authenticate the request.
+     *
      * PATCH /api/console/newsletter
      */
     async update(data: UpdateNewsletterInput, options?: RequestOptions): Promise<Newsletter2> {

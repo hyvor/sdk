@@ -10,6 +10,10 @@ export class ExportsResource {
     }
 
     /**
+     * Get subscriber exports
+     *
+     * Get all subscriber exports of the newsletter.
+     *
      * GET /api/console/export
      */
     async list(options?: RequestOptions): Promise<SubscriberExport[]> {
@@ -19,6 +23,10 @@ export class ExportsResource {
     }
 
     /**
+     * Export subscribers
+     *
+     * Starts a new export of all subscribers of the newsletter.
+     *
      * POST /api/console/export
      */
     async create(options?: RequestOptions): Promise<SubscriberExport> {

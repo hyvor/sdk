@@ -9,6 +9,10 @@ export class ProjectsResource {
     }
 
     /**
+     * Create a project
+     *
+     * Creates a new project in the current organization and adds the authenticated user to it.
+     *
      * POST /api/console/project
      */
     async create(data: CreateProjectInput, options?: RequestOptions): Promise<ProjectUser> {

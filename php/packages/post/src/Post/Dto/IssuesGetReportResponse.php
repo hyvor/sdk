@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Hyvor\Sdk\Post\Dto;
 
-final class IssuesGetreportResponse
+final class IssuesGetReportResponse
 {
     public function __construct(
         /** @var array<string, mixed> */

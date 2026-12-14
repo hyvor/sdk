@@ -19,6 +19,10 @@ final class DomainsResource
     }
 
     /**
+     * Get all domains
+     *
+     * Returns all domains registered for the project.
+     *
      * GET /api/console/domains
      *
      * @return Domain[]
@@ -33,6 +37,10 @@ final class DomainsResource
     }
 
     /**
+     * Create a domain
+     *
+     * Registers a new domain for the project. Generates DKIM keys by default unless a custom private key is provided.
+     *
      * POST /api/console/domains
      *
      * @param array{
@@ -51,6 +59,10 @@ final class DomainsResource
     }
 
     /**
+     * Delete a domain
+     *
+     * Permanently deletes a domain from the project.
+     *
      * DELETE /api/console/domains
      *
      * @param array{
@@ -66,6 +78,10 @@ final class DomainsResource
     }
 
     /**
+     * Verify a domain
+     *
+     * Verifies the DKIM DNS records of a pending domain and updates its status.
+     *
      * POST /api/console/domains/verify
      *
      * @param array{
@@ -83,6 +99,10 @@ final class DomainsResource
     }
 
     /**
+     * Get a domain by ID or name
+     *
+     * Returns a single domain identified by its ID or domain name.
+     *
      * GET /api/console/domains/by
      *
      * @param array{

@@ -10,6 +10,10 @@ export class TemplatesResource {
     }
 
     /**
+     * Get the newsletter template
+     *
+     * Get the email template of the newsletter. If the newsletter has not customized its template yet, returns the default template string instead of a template object.
+     *
      * GET /api/console/templates
      */
     async get(options?: RequestOptions): Promise<Template> {
@@ -19,6 +23,10 @@ export class TemplatesResource {
     }
 
     /**
+     * Update the newsletter template
+     *
+     * Updates (or creates, if none exists) the email template of the newsletter.
+     *
      * PATCH /api/console/templates
      */
     async update(data: UpdateTemplateInput, options?: RequestOptions): Promise<Template> {
@@ -28,6 +36,10 @@ export class TemplatesResource {
     }
 
     /**
+     * Render a template preview
+     *
+     * Renders the given (or the newsletter's current) email template to HTML, using sample content.
+     *
      * POST /api/console/templates/render
      */
     async preview(data: RenderTemplateInput, options?: RequestOptions): Promise<TemplatesPreviewResponse> {

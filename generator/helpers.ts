@@ -18,3 +18,18 @@ export function camelCase(word: string): string {
 export function enumKey(value: string): string {
     return value.toUpperCase().replace(/\./g, '_');
 }
+
+export function endpointDocText(summary: string | null, description: string | null): string[] {
+    const lines: string[] = [];
+    const trimmedSummary = summary?.trim();
+    const trimmedDescription = description?.trim();
+
+    if (trimmedSummary) {
+        lines.push(...trimmedSummary.split(/\r?\n/), '');
+    }
+    if (trimmedDescription && trimmedDescription !== trimmedSummary) {
+        lines.push(...trimmedDescription.split(/\r?\n/), '');
+    }
+
+    return lines.map(line => line.replaceAll('*/', '*\\/').trimEnd());
+}

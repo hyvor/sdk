@@ -1,87 +1,63 @@
 import { FakeHttpClient, jsonResponse } from '@hyvor/sdk-core';
 import { describe, expect, it } from 'vitest';
-import { client, PROJECT_ID } from './Support/RelayTestCase.js';
+import { ProjectSendType, SendRecipientStatus } from '../src/Dto.js';
+import { baseUrl, client, PROJECT_ID } from './Support/RelayTestCase.js';
 
 describe('Project', () => {
-    it('get sends the X-Project-Id header instead of embedding the ID in the path', async () => {
+    it('sends the project ID in the X-Project-Id header', async () => {
         const http = new FakeHttpClient();
-        http.queueResponse(jsonResponse(200, {
-            id: 1,
-            created_at: 1700000000,
-            name: 'My Project',
-            send_type: 'transactional',
-        }));
+        http.queueResponse(jsonResponse(200, {}));
 
-        const project = await client(http).project(PROJECT_ID).get();
-
-        expect(project.name).toBe('My Project');
+        await client(http).project(PROJECT_ID).webhooks.delete(1);
 
         const request = http.requests[0];
-        expect(request.method).toBe('GET');
-        expect(request.url).toBe('https://relay.hyvor.com/api/console/project');
+        expect(request.url).toBe(`${baseUrl()}/webhooks/1`);
         expect(request.headers['X-Project-Id']).toBe(String(PROJECT_ID));
-        expect(request.headers['Authorization']).toBe('Bearer test-jwt-token');
     });
 
-    it('update PATCHes the project name', async () => {
+    it('sends project headers with every request', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(200, {}));
+
+        await client(http).project(PROJECT_ID, null, { 'X-Custom': 'value' }).webhooks.delete(1);
+
+        const request = http.requests[0];
+        expect(request.headers['X-Custom']).toBe('value');
+        expect(request.headers['X-Project-Id']).toBe(String(PROJECT_ID));
+    });
+
+    it('does not scope org endpoints to a project', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(201, {}));
+
+        await client(http).org.projects.create({ name: 'My Project', send_type: ProjectSendType.TRANSACTIONAL });
+
+        const request = http.requests[0];
+        expect(request.url).toBe(`${baseUrl()}/project`);
+        expect(request.headers['X-Project-Id']).toBeUndefined();
+    });
+
+    it('lets a resource API key override the client auth', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(200, {}));
+
+        await client(http).project(PROJECT_ID, 'project-api-key').webhooks.delete(1);
+
+        expect(http.requests[0].headers['Authorization']).toBe('Bearer project-api-key');
+    });
+
+    it('decodes a nested response', async () => {
         const http = new FakeHttpClient();
         http.queueResponse(jsonResponse(200, {
             id: 1,
-            created_at: 1700000000,
-            name: 'Renamed',
-            send_type: 'transactional',
+            subject: 'Welcome',
+            recipients: [{ id: 2, type: 'to', address: 'user@example.com', name: '', status: 'bounced', try_count: 1 }],
         }));
 
-        const project = await client(http).project(PROJECT_ID).update({ name: 'Renamed' });
+        const send = await client(http).project(PROJECT_ID).sends.get(1);
 
-        expect(project.name).toBe('Renamed');
-
-        const request = http.requests[0];
-        expect(request.method).toBe('PATCH');
-        expect(request.url).toBe('https://relay.hyvor.com/api/console/project');
-        expect(JSON.parse(request.body)).toEqual({ name: 'Renamed' });
-    });
-
-    it('org.projects.create POSTs without an X-Project-Id header (org-level)', async () => {
-        const http = new FakeHttpClient();
-        http.queueResponse(jsonResponse(200, {
-            id: 5,
-            created_at: 1700000000,
-            scopes: ['project:read'],
-            user: {
-                id: 1,
-                name: 'Jane',
-                email: 'jane@example.com',
-                username: null,
-                picture_url: null,
-                oidc_sub: null,
-            },
-            oidc_sub: null,
-            project: { id: 5, created_at: 1700000000, name: 'New Project', send_type: 'transactional' },
-        }));
-
-        const projectUser = await client(http).org.projects.create({
-            name: 'New Project',
-            send_type: 'transactional',
-        });
-
-        expect(projectUser.project.id).toBe(5);
-
-        const request = http.requests[0];
-        expect(request.method).toBe('POST');
-        expect(request.url).toBe('https://relay.hyvor.com/api/console/project');
-        expect(JSON.parse(request.body)).toEqual({ name: 'New Project', send_type: 'transactional' });
-        // org endpoint: no X-Project-Id header
-        expect(request.headers['X-Project-Id']).toBeUndefined();
-        expect(request.headers['Authorization']).toBe('Bearer test-jwt-token');
-    });
-
-    it('sub-resources are scoped to the project via X-Project-Id', async () => {
-        const http = new FakeHttpClient();
-        http.queueResponse(jsonResponse(200, []));
-
-        await client(http).project(PROJECT_ID).domains.list();
-
-        expect(http.requests[0].headers['X-Project-Id']).toBe(String(PROJECT_ID));
+        expect(send.subject).toBe('Welcome');
+        expect(send.recipients[0].address).toBe('user@example.com');
+        expect(send.recipients[0].status).toBe(SendRecipientStatus.BOUNCED);
     });
 });

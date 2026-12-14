@@ -52,6 +52,10 @@ export class Project {
     }
 
     /**
+     * Get the current project
+     *
+     * Returns the project that the current API key or session belongs to.
+     *
      * GET /api/console/project
      */
     async get(options?: RequestOptions): Promise<Project2> {
@@ -61,6 +65,10 @@ export class Project {
     }
 
     /**
+     * Update the current project
+     *
+     * Updates the current project. Only the project name can be changed.
+     *
      * PATCH /api/console/project
      */
     async update(data: UpdateProjectInput, options?: RequestOptions): Promise<Project2> {

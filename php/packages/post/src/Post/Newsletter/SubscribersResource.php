@@ -20,6 +20,10 @@ final class SubscribersResource
     }
 
     /**
+     * Get subscribers
+     *
+     * Get subscribers of the newsletter, paginated and optionally filtered by status, list, or search term.
+     *
      * GET /api/console/subscribers
      *
      * @return Subscriber[]
@@ -34,6 +38,10 @@ final class SubscribersResource
     }
 
     /**
+     * Create or update a subscriber
+     *
+     * Creates a new subscriber, or updates the existing subscriber if one already exists with the given email.
+     *
      * POST /api/console/subscribers
      *
      * @param array{
@@ -65,11 +73,15 @@ final class SubscribersResource
     }
 
     /**
+     * Get a subscriber by email
+     *
+     * Get a subscriber of the newsletter by email address.
+     *
      * GET /api/console/subscribers/email/{email}
      *
      * @throws HyvorApiException
      */
-    public function getbyemail(string $email, ?RequestOptions $options = null): Subscriber
+    public function getByEmail(string $email, ?RequestOptions $options = null): Subscriber
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/subscribers/email/' . rawurlencode($email)), null, $options);
 
@@ -77,16 +89,24 @@ final class SubscribersResource
     }
 
     /**
+     * Resend opt-in confirmation email
+     *
+     * Resends the opt-in confirmation email to a pending subscriber.
+     *
      * POST /api/console/subscribers/{id}/resend-opt-in
      *
      * @throws HyvorApiException
      */
-    public function resendoptin(int $id, ?RequestOptions $options = null): void
+    public function resendOptIn(int $id, ?RequestOptions $options = null): void
     {
         $this->client->request('POST', $this->client->path('/api/console/subscribers/' . $id . '/resend-opt-in'), null, $options);
     }
 
     /**
+     * Delete a subscriber
+     *
+     * Deletes a subscriber.
+     *
      * DELETE /api/console/subscribers/{id}
      *
      * @throws HyvorApiException
@@ -97,6 +117,10 @@ final class SubscribersResource
     }
 
     /**
+     * Bulk update subscribers
+     *
+     * Performs a bulk action (delete, status change, or metadata update) on a set of subscribers.
+     *
      * POST /api/console/subscribers/bulk
      *
      * @param array{

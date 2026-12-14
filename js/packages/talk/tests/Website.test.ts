@@ -1,74 +1,54 @@
-import { FakeHttpClient, jsonResponse, StaticTokenProvider, ValidationFailedException } from '@hyvor/sdk-core';
+import { FakeHttpClient, jsonResponse } from '@hyvor/sdk-core';
 import { describe, expect, it } from 'vitest';
-import { TalkClient } from '../src/TalkClient.js';
 import { baseUrl, client, WEBSITE_ID } from './Support/TalkTestCase.js';
 
 describe('Website', () => {
-    it('create sends name and domain', async () => {
+    it('sends the website ID in the path', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(200, []));
+
+        await client(http).website(WEBSITE_ID).domains.update({ domains: ['blog.example.com'] });
+
+        expect(http.requests[0].url).toBe(`${baseUrl()}/domains`);
+    });
+
+    it('sends website headers with every request', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(200, {}));
+
+        await client(http).website(WEBSITE_ID, null, { 'X-Auth-User-Email': 'mod@example.com' }).delete();
+
+        expect(http.requests[0].headers['X-Auth-User-Email']).toBe('mod@example.com');
+    });
+
+    it('does not scope org endpoints to a website', async () => {
         const http = new FakeHttpClient();
         http.queueResponse(jsonResponse(201, {}));
 
-        await client(http).org.websites.create({
-            name: 'My Blog',
-            domain: 'blog.example.com',
-        });
+        await client(http).org.websites.create({ name: 'My Blog', domain: 'blog.example.com' });
 
-        const request = http.requests[0];
-        expect(request.method).toBe('POST');
-        expect(request.url).toBe('https://talk.hyvor.com/api/console/v1/websites');
-        expect(JSON.parse(request.body ?? '{}')).toEqual({ name: 'My Blog', domain: 'blog.example.com' });
-        expect(request.headers['Authorization']).toBe('Bearer test-jwt-token');
+        expect(http.requests[0].url).toBe('https://talk.hyvor.com/api/console/v1/websites');
     });
 
-    it('create throws ValidationFailedException on a 422', async () => {
+    it('lets a resource API key override the client auth', async () => {
         const http = new FakeHttpClient();
-        http.queueResponse(jsonResponse(422, {
-            message: 'The given data was invalid.',
-            errors: { domain: ['The domain has already been taken.'] },
+        http.queueResponse(jsonResponse(200, {}));
+
+        await client(http).website(WEBSITE_ID, 'website-api-key').delete();
+
+        expect(http.requests[0].headers['Authorization']).toBe('Bearer website-api-key');
+    });
+
+    it('decodes a nested response', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(201, {
+            website: { id: 1, name: 'My Blog' },
+            mod: { id: 2, role: 'admin', user: { id: 3, name: 'Owner', username: 'owner', picture_url: null } },
         }));
 
-        await expect(client(http).org.websites.create({ name: 'X', domain: 'taken.com' }))
-            .rejects.toSatisfy((e: unknown) => {
-                expect(e).toBeInstanceOf(ValidationFailedException);
-                expect((e as ValidationFailedException).statusCode).toBe(422);
-                expect((e as ValidationFailedException).errors.domain).toEqual(['The domain has already been taken.']);
-                return true;
-            });
-    });
+        const created = await client(http).org.websites.create({ name: 'My Blog', domain: 'blog.example.com' });
 
-    it('delete sends a DELETE request', async () => {
-        const http = new FakeHttpClient();
-        http.queueResponse(jsonResponse(200, {}));
-
-        await client(http).website(WEBSITE_ID).delete();
-
-        const request = http.requests[0];
-        expect(request.method).toBe('DELETE');
-        expect(request.url).toBe(`${baseUrl()}/website`);
-        expect(request.headers['Authorization']).toBe('Bearer test-jwt-token');
-    });
-
-    it('a resource-level API key overrides the client auth', async () => {
-        const http = new FakeHttpClient();
-        http.queueResponse(jsonResponse(200, {}));
-
-        await client(http).website(WEBSITE_ID, 'resource-api-key').delete();
-
-        expect(http.requests[0].headers['Authorization']).toBe('Bearer resource-api-key');
-    });
-
-    it('productUrl overrides the cloudInstance-derived URL', async () => {
-        const http = new FakeHttpClient();
-        http.queueResponse(jsonResponse(200, {}));
-
-        const talk = new TalkClient({
-            httpClient: http,
-            tokenProvider: new StaticTokenProvider('test-jwt-token'),
-            productUrl: 'https://talk.example.com',
-        });
-
-        await talk.website(WEBSITE_ID).delete();
-
-        expect(http.requests[0].url).toBe(`https://talk.example.com/api/console/v1/${WEBSITE_ID}/website`);
+        expect(created.website.name).toBe('My Blog');
+        expect(created.mod?.user.username).toBe('owner');
     });
 });

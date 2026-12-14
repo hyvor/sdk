@@ -10,6 +10,10 @@ export class MediaResource {
     }
 
     /**
+     * Upload media
+     *
+     * Uploads a media file to the given folder. Allowed extensions and size limits depend on the folder.
+     *
      * POST /api/console/media
      */
     async upload(data: MediaUploadInput, options?: RequestOptions): Promise<Media> {

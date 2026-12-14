@@ -9,8 +9,8 @@ export { StaticTokenProvider, CloudApiKeyTokenProvider } from './auth.js';
 export type { Logger } from './logging.js';
 export { NullLogger } from './logging.js';
 
-export type { HttpClient, HttpRequest, HttpResponse, TransportConfig, TransportBuilderOptions } from './http.js';
-export { FetchHttpClient, Transport, buildTransport, resolveProductBaseUrl, mapErrorResponse, isRetryable } from './http.js';
+export type { HttpClient, HttpRequest, HttpResponse, TransportConfig, TransportBuilderOptions, UploadedFile } from './http.js';
+export { FetchHttpClient, Transport, buildTransport, resolveProductBaseUrl, buildQueryString, mapErrorResponse, isRetryable } from './http.js';
 
 export {
     HyvorApiException,

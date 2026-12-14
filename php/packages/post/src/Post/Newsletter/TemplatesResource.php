@@ -20,6 +20,10 @@ final class TemplatesResource
     }
 
     /**
+     * Get the newsletter template
+     *
+     * Get the email template of the newsletter. If the newsletter has not customized its template yet, returns the default template string instead of a template object.
+     *
      * GET /api/console/templates
      *
      * @throws HyvorApiException
@@ -32,6 +36,10 @@ final class TemplatesResource
     }
 
     /**
+     * Update the newsletter template
+     *
+     * Updates (or creates, if none exists) the email template of the newsletter.
+     *
      * PATCH /api/console/templates
      *
      * @param array{
@@ -48,6 +56,10 @@ final class TemplatesResource
     }
 
     /**
+     * Render a template preview
+     *
+     * Renders the given (or the newsletter's current) email template to HTML, using sample content.
+     *
      * POST /api/console/templates/render
      *
      * @param array{

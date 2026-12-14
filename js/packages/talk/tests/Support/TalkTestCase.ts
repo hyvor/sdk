@@ -2,8 +2,8 @@ import { FakeHttpClient, StaticTokenProvider } from '@hyvor/sdk-core';
 import { TalkClient } from '../../src/TalkClient.js';
 
 /**
- * Shared helpers for Talk resource tests: a preconfigured client, so each
- * test file doesn't have to redefine the auth/http wiring.
+ * Shared helpers for Talk tests: a preconfigured client, so each test file
+ * doesn't have to redefine the auth/http wiring.
  */
 export const WEBSITE_ID = 42;
 

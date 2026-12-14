@@ -61,7 +61,7 @@
         "/api/console/analytics/sends/chart": {
             "get": {
                 "tags": [
-                    "method:sendschart",
+                    "method:sendsChart",
                     "group:analytics"
                 ],
                 "summary": "Get sends chart data",
@@ -530,7 +530,7 @@
             },
             "delete": {
                 "tags": [
-                    "method:deleteall",
+                    "method:deleteAll",
                     "group:project_users"
                 ],
                 "summary": "Remove all users from the project",
@@ -731,7 +731,7 @@
         "/api/console/sends/uuid/{uuid}": {
             "get": {
                 "tags": [
-                    "method:getbyuuid",
+                    "method:getByUuid",
                     "group:sends"
                 ],
                 "summary": "Get a send by UUID",
@@ -765,7 +765,7 @@
         "/api/console/sends/uuid/{uuid}/content": {
             "get": {
                 "tags": [
-                    "method:getcontent",
+                    "method:getContent",
                     "group:sends"
                 ],
                 "summary": "Get send content by UUID",
@@ -985,7 +985,7 @@
         "/api/console/webhooks/deliveries": {
             "get": {
                 "tags": [
-                    "method:listdeliveries",
+                    "method:listDeliveries",
                     "group:webhooks"
                 ],
                 "summary": "Get webhook deliveries",
@@ -2045,8 +2045,8 @@
             "description": "group:analytics"
         },
         {
-            "name": "method:sendschart",
-            "description": "method:sendschart"
+            "name": "method:sendsChart",
+            "description": "method:sendsChart"
         },
         {
             "name": "method:list",
@@ -2097,8 +2097,8 @@
             "description": "group:project_users"
         },
         {
-            "name": "method:deleteall",
-            "description": "method:deleteall"
+            "name": "method:deleteAll",
+            "description": "method:deleteAll"
         },
         {
             "name": "group:sends",
@@ -2113,12 +2113,12 @@
             "description": "method:retry"
         },
         {
-            "name": "method:getbyuuid",
-            "description": "method:getbyuuid"
+            "name": "method:getByUuid",
+            "description": "method:getByUuid"
         },
         {
-            "name": "method:getcontent",
-            "description": "method:getcontent"
+            "name": "method:getContent",
+            "description": "method:getContent"
         },
         {
             "name": "group:suppressions",
@@ -2129,8 +2129,8 @@
             "description": "group:webhooks"
         },
         {
-            "name": "method:listdeliveries",
-            "description": "method:listdeliveries"
+            "name": "method:listDeliveries",
+            "description": "method:listDeliveries"
         }
     ]
 }

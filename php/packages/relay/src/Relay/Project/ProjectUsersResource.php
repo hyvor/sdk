@@ -19,6 +19,10 @@ final class ProjectUsersResource
     }
 
     /**
+     * Get all project users
+     *
+     * Returns all users that have access to the project.
+     *
      * GET /api/console/project-users
      *
      * @return ProjectUser[]
@@ -33,6 +37,10 @@ final class ProjectUsersResource
     }
 
     /**
+     * Add a user to the project
+     *
+     * Adds an existing user to the project with the given scopes.
+     *
      * POST /api/console/project-users
      *
      * @param array{
@@ -50,16 +58,24 @@ final class ProjectUsersResource
     }
 
     /**
+     * Remove all users from the project
+     *
+     * Removes all project users except the owner.
+     *
      * DELETE /api/console/project-users
      *
      * @throws HyvorApiException
      */
-    public function deleteall(?RequestOptions $options = null): void
+    public function deleteAll(?RequestOptions $options = null): void
     {
         $this->client->request('DELETE', $this->client->path('/api/console/project-users'), null, $options);
     }
 
     /**
+     * Remove a user from the project
+     *
+     * Removes a single user from the project.
+     *
      * DELETE /api/console/project-users/{id}
      *
      * @throws HyvorApiException

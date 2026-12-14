@@ -7,6 +7,8 @@ namespace Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\Exceptions\HyvorApiException;
 use Hyvor\Sdk\Relay\Dto\Send;
 use Hyvor\Sdk\Relay\Dto\SendContent;
+use Hyvor\Sdk\Relay\Dto\SendsRetryResponse;
+use Hyvor\Sdk\Relay\Dto\SendsSendResponse;
 use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
 
@@ -20,6 +22,10 @@ final class SendsResource
     }
 
     /**
+     * Get all sends
+     *
+     * Returns a paginated list of emails sent from the project.
+     *
      * GET /api/console/sends
      *
      * @return Send[]
@@ -34,6 +40,10 @@ final class SendsResource
     }
 
     /**
+     * Send an email
+     *
+     * Sends an email from the project. Supports To, Cc, Bcc, attachments, and custom headers.
+     *
      * POST /api/console/sends
      *
      * @param array{
@@ -48,16 +58,20 @@ final class SendsResource
      *     attachments?: list<array<string, string|null>>,
      * } $data
      *
-     * @return array<mixed>
-     *
      * @throws HyvorApiException
      */
-    public function send(array $data, ?RequestOptions $options = null): array
+    public function send(array $data, ?RequestOptions $options = null): SendsSendResponse
     {
-        return $this->client->request('POST', $this->client->path('/api/console/sends'), $data, $options);
+        $result = $this->client->request('POST', $this->client->path('/api/console/sends'), $data, $options);
+
+        return $this->client->transport->denormalize($result, SendsSendResponse::class);
     }
 
     /**
+     * Get a send by ID
+     *
+     * Returns a single send including its recipients, attempts, and feedback.
+     *
      * GET /api/console/sends/{id}
      *
      * @throws HyvorApiException
@@ -70,6 +84,10 @@ final class SendsResource
     }
 
     /**
+     * Retry a failed send
+     *
+     * Retries sending to failed recipients of a send. Already queued sends are rescheduled to now.
+     *
      * POST /api/console/sends/{id}/retry
      *
      * @param array{
@@ -77,21 +95,25 @@ final class SendsResource
      *     recipient_ids?: list<int>|null,
      * } $data
      *
-     * @return array<mixed>
-     *
      * @throws HyvorApiException
      */
-    public function retry(int $id, array $data, ?RequestOptions $options = null): array
+    public function retry(int $id, array $data, ?RequestOptions $options = null): SendsRetryResponse
     {
-        return $this->client->request('POST', $this->client->path('/api/console/sends/' . $id . '/retry'), $data, $options);
+        $result = $this->client->request('POST', $this->client->path('/api/console/sends/' . $id . '/retry'), $data, $options);
+
+        return $this->client->transport->denormalize($result, SendsRetryResponse::class);
     }
 
     /**
+     * Get a send by UUID
+     *
+     * Returns a single send by its public UUID.
+     *
      * GET /api/console/sends/uuid/{uuid}
      *
      * @throws HyvorApiException
      */
-    public function getbyuuid(string $uuid, ?RequestOptions $options = null): Send
+    public function getByUuid(string $uuid, ?RequestOptions $options = null): Send
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/sends/uuid/' . rawurlencode($uuid)), null, $options);
 
@@ -99,11 +121,15 @@ final class SendsResource
     }
 
     /**
+     * Get send content by UUID
+     *
+     * Returns the stored content (HTML, text, headers, and raw) of a send by its UUID.
+     *
      * GET /api/console/sends/uuid/{uuid}/content
      *
      * @throws HyvorApiException
      */
-    public function getcontent(string $uuid, ?RequestOptions $options = null): SendContent
+    public function getContent(string $uuid, ?RequestOptions $options = null): SendContent
     {
         $result = $this->client->request('GET', $this->client->path('/api/console/sends/uuid/' . rawurlencode($uuid) . '/content'), null, $options);
 

@@ -19,6 +19,10 @@ final class NewslettersResource
     }
 
     /**
+     * Create a newsletter
+     *
+     * Creates a new newsletter in the current organization.
+     *
      * POST /api/console/newsletters
      *
      * @param array{
