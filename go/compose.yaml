@@ -1,0 +1,7 @@
+services:
+  go:
+    build:
+      context: .
+      target: test
+    volumes:
+      - .:/app
