@@ -93,11 +93,7 @@ The module is declared as `github.com/hyvor/sdk-go` even though it lives in `go/
 `Go SDK Publish` workflow syncs `go/` to the standalone, read-only
 [hyvor/sdk-go](https://github.com/hyvor/sdk-go) repo (one repo for every product, since they're one
 module) and creates a `vX.Y.Z` release there, which the Go module proxy picks up - there's no
-registry to upload to. To publish:
-
-1. Bump `core.Version` (`go/core/version.go`) to the new version - the workflow refuses to publish
-   otherwise.
-2. Run the `Go SDK Publish` workflow with that version (ex: `0.2.0`, no `v` prefix).
+registry to upload to. See [Releasing](#releasing).
 
 A published Go version is immutable: once the module proxy has fetched a tag, deleting or moving it
 changes nothing for consumers, so the workflow refuses to republish an existing version. Fix a bad
@@ -143,3 +139,10 @@ touching a real package). Regenerating a package's `src/` overwrites it entirely
 `rm -rf`s the product's output directory first; for Go it removes only the files carrying the
 `Code generated` marker, then runs `gofmt` on the output, so `gofmt` must be on `PATH`) - re-run it and commit the diff rather than
 hand-editing generated files.
+
+## Releasing
+
+1. Run the `Prepare Release` workflow with the new version (ex: `0.2.0`). It opens a PR that bumps every version.
+2. Merge the PR. This runs `release.yml`, which publishes PHP, JS and Go and tags this repo.
+
+Each `@hyvor/sdk-*` npm package needs `release.yml` added as a trusted publisher.

@@ -56,6 +56,12 @@ product, or pick up a spec change:
    product's output directory entirely - commit the diff rather than hand-editing generated files.
 3. Review the diff and run the affected language's tests (see [DEV.md](DEV.md)).
 
+## Automation
+
+- Every day, `sync-specs.yml` fetches each product's spec from `https://{product}.hyvor.com/api/doc/console.json`. If it changed, it opens a PR with the regenerated SDKs.
+- To release, see [DEV.md](DEV.md#releasing).
+- Both open PRs with the `SDK_PR_TOKEN` secret, a personal access token with contents and pull requests write access to this repo. The default workflow token can't be used, because tests don't run on PRs it opens.
+
 ## Development
 
 See [DEV.md](DEV.md) for running each language's test suite (with or without Docker).

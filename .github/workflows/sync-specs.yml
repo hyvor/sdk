@@ -1,0 +1,50 @@
+name: Sync OpenAPI specs
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [talk, post, relay, blogs]
+    env:
+      PRODUCT: ${{ matrix.product }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the live spec
+        run: |
+          curl -sSf --retry 3 "https://$PRODUCT.hyvor.com/api/doc/console.json" -o "openapi/$PRODUCT.json"
+          jq -e '.openapi' "openapi/$PRODUCT.json" > /dev/null
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: generator/package-lock.json
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+
+      - name: Regenerate the SDKs
+        working-directory: generator
+        run: |
+          npm ci
+          npm run generate:all -- "$PRODUCT"
+
+      - name: Open or update the PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.SDK_PR_TOKEN }}
+          branch: spec-sync/${{ matrix.product }}
+          delete-branch: true
+          commit-message: 'sync: ${{ matrix.product }} openapi spec'
+          title: 'sync ${{ matrix.product }} spec'
+          body: |
+            Synced from https://${{ matrix.product }}.hyvor.com/api/doc/console.json, with the ${{ matrix.product }} SDKs regenerated.
