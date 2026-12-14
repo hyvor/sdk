@@ -1,6 +1,6 @@
 {
   "name": "@hyvor/sdk-talk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Official JavaScript/TypeScript SDK for Hyvor Talk",
   "type": "module",
   "license": "MIT",
@@ -29,7 +29,7 @@
     "typecheck": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@hyvor/sdk-core": "^0.1.0"
+    "@hyvor/sdk-core": "^0.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
