@@ -8,31 +8,17 @@ import (
 	"github.com/hyvor/sdk-go/relay"
 )
 
-func TestTheProjectIDIsSentInTheXProjectIDHeader(t *testing.T) {
-	http := coretest.NewFakeHTTPClient()
-	http.QueueJSON(200, map[string]any{})
-
-	if err := newClient(t, http).Project(projectID).Webhooks.Delete(ctx, 1); err != nil {
-		t.Fatal(err)
-	}
-
-	request := http.LastRequest()
-	assertEqual(t, request.URL, "https://relay.hyvor.com/api/console/webhooks/1")
-	assertEqual(t, request.Header.Get("X-Project-Id"), "42")
-}
-
 func TestProjectHeadersAreSentWithEveryRequest(t *testing.T) {
 	http := coretest.NewFakeHTTPClient()
 	http.QueueJSON(200, map[string]any{})
 
-	project := newClient(t, http).Project(projectID, core.WithDefaultHeaders(map[string]string{"X-Custom": "value"}))
+	project := newClient(t, http).Project(core.WithDefaultHeaders(map[string]string{"X-Custom": "value"}))
 	if err := project.Webhooks.Delete(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 
 	request := http.LastRequest()
 	assertEqual(t, request.Header.Get("X-Custom"), "value")
-	assertEqual(t, request.Header.Get("X-Project-Id"), "42")
 }
 
 func TestOrgEndpointsAreNotScopedToAProject(t *testing.T) {
@@ -53,7 +39,7 @@ func TestAResourceAPIKeyOverridesTheClientAuth(t *testing.T) {
 	http := coretest.NewFakeHTTPClient()
 	http.QueueJSON(200, map[string]any{})
 
-	if err := newClient(t, http).Project(projectID, core.WithAPIKey("project-api-key")).Webhooks.Delete(ctx, 1); err != nil {
+	if err := newClient(t, http).Project(core.WithAPIKey("project-api-key")).Webhooks.Delete(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 
@@ -68,7 +54,7 @@ func TestDecodesANestedResponse(t *testing.T) {
 		"recipients": []any{map[string]any{"id": 2, "type": "to", "address": "user@example.com", "name": "", "status": "bounced", "try_count": 1}},
 	})
 
-	send, err := newClient(t, http).Project(projectID).Sends.Get(ctx, 1)
+	send, err := newClient(t, http).Project().Sends.Get(ctx, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

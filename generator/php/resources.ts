@@ -1,6 +1,6 @@
 import { OpenAPIV3 } from 'openapi-types';
 import { pascalCase } from '../helpers.ts';
-import { EndpointsGroup, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
+import { EndpointsGroup, ProcessedSchema, ProductConfig, isIdFromApiKey, resourceIdParam } from '../schema.ts';
 import { PhpFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
 import { CLIENT_CALLER, renderMethod, SELF_CALLER, TRANSPORT_CALLER } from './methodGen.ts';
@@ -134,6 +134,8 @@ export function generateResourceFiles(
     const clientFqcn = `${namespaceBase}\\${clientClassName}`;
     const id = resourceIdParam(config);
     const idParam = id.name;
+    const idFromApiKey = isIdFromApiKey(config);
+    const resourceArg = idFromApiKey ? 'apiKey' : idParam;
 
     const clientFile = new PhpFile(namespaceBase);
     clientFile.declareClass(clientClassName);
@@ -160,7 +162,10 @@ export function generateResourceFiles(
     let pathMethodBody: string;
     let requestHeadersExpr: string;
 
-    if (config.scope === 'header') {
+    if (idFromApiKey) {
+        pathMethodBody = '        return $suffix;';
+        requestHeadersExpr = '$this->headers';
+    } else if (config.scope === 'header') {
         props.push('    /** @var array<string, string> */', '    private readonly array $resourceHeaders;');
         constructorBody.push(`        $this->resourceHeaders = ['${config.headerName}' => (string) $${idParam}, ...$headers];`, '');
         pathMethodBody = '        return $suffix;';
@@ -176,7 +181,7 @@ export function generateResourceFiles(
     const clientBody = [
         '/**',
         ` * Resource-level access to a single ${resourceName}, accessible via`,
-        ` * \`$client->${resourceName}($${idParam})\`.`,
+        ` * \`$client->${resourceName}($${resourceArg})\`.`,
         ' *',
         ' * Authenticated either with the client\'s org-level auth (a cloud API',
         ` * key or token provider, which must have access to this ${resourceName}), or`,
@@ -192,7 +197,7 @@ export function generateResourceFiles(
         '     */',
         '    public function __construct(',
         `        public readonly ${transportShort} $transport,`,
-        `        private readonly ${id.stringOnly ? 'string' : 'int|string'} $${idParam},`,
+        ...(idFromApiKey ? [] : [`        private readonly ${id.stringOnly ? 'string' : 'int|string'} $${idParam},`]),
         '        private readonly ?string $apiKey = null,',
         '        private readonly array $headers = [],',
         '    ) {',
@@ -244,7 +249,7 @@ export function generateResourceFiles(
     files.push({ relativePath: `${clientClassName}.php`, content: clientFile.render(clientBody) });
 
     for (const group of subGroups) {
-        files.push(generateSubresourceFile(group, namespaceBase, resourceName, clientFqcn, idParam, dtoImports, processed.requests, processed.responses));
+        files.push(generateSubresourceFile(group, namespaceBase, resourceName, clientFqcn, resourceArg, dtoImports, processed.requests, processed.responses));
     }
 
     return files;

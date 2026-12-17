@@ -33,19 +33,10 @@ import (
 
 ctx := context.Background()
 
-// org-level access, via a cloud API key
-client, err := talk.NewClient(core.WithCloudAPIKey("your-cloud-api-key"))
-// or: talk.NewClient(core.WithTokenProvider(yourTokenProvider))
+client, err := talk.NewClient()
 
-// POST /api/console/v1/websites - org-level endpoint, not scoped to one website
-created, err := client.Org.Websites.Create(ctx, talk.CreateWebsiteInput{
-    Name:   "My Blog",
-    Domain: "blog.example.com",
-})
-
-// resource-level access to a specific website. The cloud API key/token
-// provider must have access to this website.
-website := client.Website(websiteID)
+// resource-level access to a specific website, with its API key
+website := client.Website(websiteID, core.WithAPIKey("your-website-api-key"))
 
 err = website.Delete(ctx)
 domains, err := website.Domains.Update(ctx, talk.UpdateDomainsInput{Domains: []string{"blog.example.com"}})
@@ -54,49 +45,56 @@ domains, err := website.Domains.Update(ctx, talk.UpdateDomainsInput{Domains: []s
 ### Hyvor Post
 
 ```go
-client, err := post.NewClient(core.WithCloudAPIKey("your-cloud-api-key"))
+client, err := post.NewClient()
 
-newsletter, err := client.Newsletter(newsletterID).Get(ctx)
-issues, err := client.Newsletter(newsletterID).Issues.List(ctx)
+newsletter := client.Newsletter(newsletterID, core.WithAPIKey("your-newsletter-api-key"))
+
+issues, err := newsletter.Issues.List(ctx)
 ```
 
 Unlike Talk, Post's Console API doesn't embed the newsletter's ID in the URL - every request instead
-carries an `X-Newsletter-Id` header (Relay does the same with `X-Project-Id`).
+carries an `X-Newsletter-Id` header.
 
 ### Hyvor Relay
 
 ```go
-client, err := relay.NewClient(core.WithCloudAPIKey("your-cloud-api-key"))
+client, err := relay.NewClient()
 
-sent, err := client.Project(projectID).Sends.Send(ctx, relay.SendEmailInput{
+// the project API key identifies the project
+project := client.Project(core.WithAPIKey("your-project-api-key"))
+
+sent, err := project.Sends.Send(ctx, relay.SendEmailInput{
     From:    map[string]string{"email": "hello@example.com"},
     To:      []map[string]string{{"email": "user@example.com"}},
     Subject: core.Ptr("Welcome"),
 })
 
 // query parameters are a struct of their own, {Group}{Method}Query
-stats, err := client.Project(projectID).Analytics.Stats(ctx, relay.AnalyticsStatsQuery{
+stats, err := project.Analytics.Stats(ctx, relay.AnalyticsStatsQuery{
     Period: core.Ptr(relay.AnalyticsStatsQueryPeriod7d),
 })
 ```
 
+With org-level auth, set the project with an `X-Project-Id` header:
+`client.Project(core.WithDefaultHeaders(map[string]string{"X-Project-Id": "42"}))`.
+
 ### Hyvor Blogs
 
 ```go
-client, err := blogs.NewClient(core.WithCloudAPIKey("your-cloud-api-key"))
+client, err := blogs.NewClient()
 
 // a blog is addressed by its subdomain, not a numeric ID
-posts, err := client.Blog("my-blog").Posts.List(ctx, blogs.PostsListQuery{
+blog := client.Blog("my-blog", core.WithAPIKey("your-blog-api-key"))
+
+posts, err := blog.Posts.List(ctx, blogs.PostsListQuery{
     Status: core.Ptr(blogs.PostsListQueryStatusPublished),
 })
-tag, err := client.Blog("my-blog").Tags.Create(ctx, blogs.CreateTagInput{Name: "Go"})
+tag, err := blog.Tags.Create(ctx, blogs.CreateTagInput{Name: "Go"})
 
 // file uploads take a core.UploadedFile
-media, err := client.Blog("my-blog").Media.Upload(ctx, blogs.MediaUploadInput{
+media, err := blog.Media.Upload(ctx, blogs.MediaUploadInput{
     File: core.UploadedFile{Filename: "logo.png", Contents: logo, ContentType: "image/png"},
 })
-
-created, err := client.Org.Blogs.Create(ctx, blogs.CreateBlogInput{Name: "My Blog"})
 ```
 
 ### Types
@@ -125,32 +123,22 @@ Go has no union types, so a field the API accepts in several forms uses the rich
 `SendEmailInput.From` is an address object (`map[string]string{"email": ..., "name": ...}`), and
 `To` a list of them.
 
-### Using several products together
-
-Each client builds its own token provider (and does its own JWT exchange) when given
-`core.WithCloudAPIKey`. To share a single token/JWT instead, build a `TokenProvider` once and pass it
-to each client:
-
-```go
-tokenProvider := core.NewCloudAPIKeyTokenProvider("your-cloud-api-key")
-
-talkClient, err := talk.NewClient(core.WithTokenProvider(tokenProvider))
-postClient, err := post.NewClient(core.WithTokenProvider(tokenProvider))
-```
-
-### Resource-level API keys
+### Org-level endpoints
 
 Resource-level API keys are generated in the Console of each product and are scoped to a single
-resource (ex: one website). They can be used without any client-level auth:
+resource, so they can't call org-level endpoints. Those need a client-level token provider:
 
 ```go
-client, err := talk.NewClient()
+client, err := talk.NewClient(core.WithTokenProvider(core.StaticTokenProvider("your-jwt")))
 
-err = client.Website(websiteID, core.WithAPIKey("your-product-api-key")).Delete(ctx)
-
-// org-level endpoints (like client.Org.Websites.Create) are not supported this
-// way, since resource-level API keys are scoped to a single resource.
+// POST /api/console/v1/websites - org-level endpoint, not scoped to one website
+created, err := client.Org.Websites.Create(ctx, talk.CreateWebsiteInput{
+    Name:   "My Blog",
+    Domain: "blog.example.com",
+})
 ```
+
+### Default headers
 
 `core.WithDefaultHeaders` sets headers sent with every request of a resource client - ex: to act as
 a specific moderator instead of the website owner:
@@ -165,7 +153,7 @@ website := client.Website(websiteID, core.WithDefaultHeaders(map[string]string{
 
 ```go
 client, err := talk.NewClient(
-    core.WithCloudAPIKey("..."),                // or core.WithTokenProvider(...)
+    core.WithTokenProvider(yourTokenProvider),  // for org-level endpoints
     core.WithProductURL("..."),                 // self-hosted override, see below
     core.WithLogger(slog.Default()),            // *slog.Logger, default: discards everything
     core.WithHTTPClient(yourHTTPClient),        // anything with Do(*http.Request), default: an *http.Client
@@ -191,18 +179,13 @@ client, err := talk.NewClient(
 )
 ```
 
-`core.WithCloudAPIKey` isn't supported for self-hosted instances (it depends on hyvor.com for the
-JWT exchange) - use `core.WithTokenProvider` instead.
-
 ### Authentication
 
-`NewClient` accepts at most one of (both are optional - see resource-level API keys above):
-
-- `core.WithCloudAPIKey` - a Cloud API key created at `https://hyvor.com/account/org/api-keys`. The
-  SDK exchanges it for a short-lived JWT internally (and refreshes it as needed).
-- `core.WithTokenProvider` - a `core.TokenProvider` implementation for full control over how the
-  bearer token is obtained. `core.StaticTokenProvider` covers the common case of a single,
-  pre-issued token.
+Requests are authenticated with either a resource-level API key, passed when accessing the
+resource (ex: `client.Website(websiteID, core.WithAPIKey(apiKey))`), or a client-level
+`core.WithTokenProvider` - a `core.TokenProvider` implementation for full control over how the
+bearer token is obtained. `core.StaticTokenProvider` covers the common case of a single, pre-issued
+token.
 
 ### Request options
 

@@ -1,5 +1,5 @@
 import { camelCase, pascalCase } from '../helpers.ts';
-import { EndpointsGroup, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
+import { EndpointsGroup, ProcessedSchema, ProductConfig, isIdFromApiKey, resourceIdParam } from '../schema.ts';
 import { TsFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
 import { CLIENT_CALLER, renderMethod, SELF_CALLER, TRANSPORT_CALLER } from './methodGen.ts';
@@ -135,6 +135,8 @@ export function generateResourceFiles(
     const clientClassName = pascalCase(resourceName);
     const id = resourceIdParam(config);
     const idParam = id.name;
+    const idFromApiKey = isIdFromApiKey(config);
+    const resourceArg = idFromApiKey ? 'apiKey' : idParam;
 
     const clientFile = new TsFile(clientClassName);
     clientFile.declareExport(clientClassName);
@@ -164,7 +166,10 @@ export function generateResourceFiles(
     let pathMethodBody: string;
     let requestHeadersExpr: string;
 
-    if (config.scope === 'header') {
+    if (idFromApiKey) {
+        pathMethodBody = '        return suffix;';
+        requestHeadersExpr = 'this.headers';
+    } else if (config.scope === 'header') {
         extraFields.push('    private readonly resourceHeaders: Record<string, string>;');
         extraCtorLines.push(`        this.resourceHeaders = { '${config.headerName}': String(${idParam}), ...headers };`, '');
         pathMethodBody = '        return suffix;';
@@ -178,7 +183,7 @@ export function generateResourceFiles(
     const clientBody = [
         '/**',
         ` * Resource-level access to a single ${resourceName}, accessible via`,
-        ` * \`client.${resourceName}(${idParam})\`.`,
+        ` * \`client.${resourceName}(${resourceArg})\`.`,
         ' *',
         " * Authenticated either with the client's org-level auth (a cloud API",
         ` * key or token provider, which must have access to this ${resourceName}), or`,
@@ -190,7 +195,7 @@ export function generateResourceFiles(
         '',
         '    constructor(',
         `        readonly transport: ${transportType},`,
-        `        private readonly ${idParam}: ${id.stringOnly ? 'string' : 'number | string'},`,
+        ...(idFromApiKey ? [] : [`        private readonly ${idParam}: ${id.stringOnly ? 'string' : 'number | string'},`]),
         '        private readonly apiKey: string | null = null,',
         '        private readonly headers: Record<string, string> = {},',
         '    ) {',
@@ -224,7 +229,7 @@ export function generateResourceFiles(
     files.push({ relativePath: `${clientClassName}.ts`, content: clientFile.render(clientBody) });
 
     for (const group of subGroups) {
-        files.push(generateSubresourceFile(group, subPropNames.get(group)!, clientClassName, idParam, resourceName, dtoImports));
+        files.push(generateSubresourceFile(group, subPropNames.get(group)!, clientClassName, resourceArg, resourceName, dtoImports));
     }
 
     return files;

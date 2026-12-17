@@ -9,7 +9,7 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
-// ProjectSuppressionsResource is reachable as `client.Project(projectID).Suppressions`.
+// ProjectSuppressionsResource is reachable as `client.Project().Suppressions`.
 type ProjectSuppressionsResource struct {
 	client *ProjectClient
 }

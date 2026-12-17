@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
  *
  * // resource-level access, via a per-product API key, no client-level auth needed
  * $client = new RelayClient();
- * $project = $client->project($projectId, 'your-product-api-key');
+ * $project = $client->project('your-product-api-key');
  *
  * // self-hosted: point directly at your own instance instead of *.hyvor.com
  * $client = new RelayClient(tokenProvider: $yourTokenProvider, productUrl: 'https://relay.example.com');
@@ -71,16 +71,16 @@ final class RelayClient extends HyvorBaseClientAbstract
     /**
      * Resource-level access to a single project.
      *
-     * @param int|string $projectId The project's ID.
-     * @param string|null $apiKey A resource-level API key scoped to this
-     *  project. If omitted, the client's org-level auth is used instead.
+     * @param string|null $apiKey A resource-level API key, which also
+     *  identifies the project. If omitted, the client's org-level auth
+     *  is used instead, and `X-Project-Id` must be set in $headers.
      * @param array<string, string> $headers Default headers merged into
      *  every request made through the returned client (and its
      *  sub-resources). Can be overridden per-call via
      *  `RequestOptions::$headers`.
      */
-    public function project(int|string $projectId, ?string $apiKey = null, array $headers = []): Project
+    public function project(?string $apiKey = null, array $headers = []): Project
     {
-        return new Project($this->transport, $projectId, $apiKey, $headers);
+        return new Project($this->transport, $apiKey, $headers);
     }
 }

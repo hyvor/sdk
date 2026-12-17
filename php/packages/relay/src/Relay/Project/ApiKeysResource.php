@@ -10,7 +10,7 @@ use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
 
 /**
- * `$client->project($projectId)->api_keys`
+ * `$client->project($apiKey)->api_keys`
  */
 final class ApiKeysResource
 {

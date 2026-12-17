@@ -3,7 +3,7 @@ import type { Project } from '../Project.js';
 import type { RequestOptions } from '@hyvor/sdk-core';
 
 /**
- * `client.project(projectId).projectUsers`
+ * `client.project(apiKey).projectUsers`
  */
 export class ProjectUsersResource {
     constructor(private readonly client: Project) {

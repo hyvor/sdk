@@ -10,7 +10,7 @@
 // Resource-level access, via a per-product API key, no client-level auth needed:
 //
 //	client, err := relay.NewClient()
-//	project := client.Project(projectID, core.WithAPIKey("your-product-api-key"))
+//	project := client.Project(core.WithAPIKey("your-product-api-key"))
 //
 // Self-hosted: point directly at your own instance instead of *.hyvor.com:
 //
@@ -46,8 +46,9 @@ func NewClient(opts ...core.Option) (*Client, error) {
 // Project gives resource-level access to a single project.
 //
 // If no core.WithAPIKey is given, the client's org-level auth is used
-// instead. core.WithDefaultHeaders sets headers merged into every request
-// made through the returned client (and its sub-resources).
-func (c *Client) Project(projectID int, opts ...core.ResourceOption) *ProjectClient {
-	return newProjectClient(c.transport, projectID, opts...)
+// instead, and X-Project-Id must be set with core.WithDefaultHeaders,
+// which sets headers merged into every request made through the returned
+// client (and its sub-resources).
+func (c *Client) Project(opts ...core.ResourceOption) *ProjectClient {
+	return newProjectClient(c.transport, opts...)
 }

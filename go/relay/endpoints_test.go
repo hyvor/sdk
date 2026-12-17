@@ -7,12 +7,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyvor/sdk-go/core"
 	"github.com/hyvor/sdk-go/core/coretest"
 	"github.com/hyvor/sdk-go/relay"
 )
 
 func TestEndpoints(t *testing.T) {
-	resource := func(c *relay.Client) *relay.ProjectClient { return c.Project(5) }
+	resource := func(c *relay.Client) *relay.ProjectClient {
+		return c.Project(core.WithDefaultHeaders(map[string]string{"X-Project-Id": "5"}))
+	}
 
 	cases := []struct {
 		name     string

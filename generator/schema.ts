@@ -11,11 +11,14 @@ import { pascalCase } from './helpers.ts';
  *    unless `idType` says otherwise (a Blogs subdomain is a string).
  *  - 'header': the ID travels in a request header instead, and every
  *    resource-scoped path is already complete on its own (Post:
- *    `/newsletter`, with `X-Newsletter-Id` set).
+ *    `/newsletter`, with `X-Newsletter-Id` set). With `idFromApiKey`, the
+ *    resource is found from its API key, so no ID is taken (Relay:
+ *    `project('api-key')`). With org-level auth, the header is set as a
+ *    custom header instead.
  */
 export type ProductConfig =
     | { resourceName: string, scope: 'path', pathPrefix: string, pathParam?: string, idType?: 'int' | 'string' }
-    | { resourceName: string, scope: 'header', headerName: string };
+    | { resourceName: string, scope: 'header', headerName: string, idFromApiKey?: boolean };
 
 export const PRODUCT_CONFIG = {
     talk: {
@@ -32,6 +35,7 @@ export const PRODUCT_CONFIG = {
         resourceName: 'project',
         scope: 'header',
         headerName: 'X-Project-Id',
+        idFromApiKey: true,
     },
     blogs: {
         resourceName: 'blog',
@@ -43,6 +47,10 @@ export const PRODUCT_CONFIG = {
 } satisfies Record<string, ProductConfig>;
 
 export type Product = keyof typeof PRODUCT_CONFIG;
+
+export function isIdFromApiKey(config: ProductConfig): config is Extract<ProductConfig, { scope: 'header' }> {
+    return config.scope === 'header' && config.idFromApiKey === true;
+}
 
 export function resourceIdParam(config: ProductConfig): { name: string, stringOnly: boolean, description: string } {
     if (config.scope === 'path' && config.pathParam) {
