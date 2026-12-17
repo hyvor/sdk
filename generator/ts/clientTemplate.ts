@@ -1,5 +1,5 @@
 import { pascalCase } from '../helpers.ts';
-import { PRODUCT_CONFIG, Product, resourceIdParam } from '../schema.ts';
+import { PRODUCT_CONFIG, Product, isIdFromApiKey, resourceIdParam } from '../schema.ts';
 import { TsFile } from './write.ts';
 import { GeneratedFile } from './dto.ts';
 import { core } from './core.ts';
@@ -18,8 +18,11 @@ export function generateProductClientFile(
     const productPascal = pascalCase(product);
     const resourcePascal = pascalCase(resourceName);
     const clientClassName = `${productPascal}Client`;
-    const id = resourceIdParam(PRODUCT_CONFIG[product as Product]);
+    const config = PRODUCT_CONFIG[product as Product];
+    const id = resourceIdParam(config);
     const idParam = id.name;
+    const idType = id.stringOnly ? 'string' : 'number | string';
+    const idFromApiKey = isIdFromApiKey(config);
 
     const file = new TsFile(clientClassName);
     file.declareExport(clientClassName);
@@ -40,7 +43,9 @@ export function generateProductClientFile(
         ' *',
         ' * // resource-level access, via a per-product API key, no client-level auth needed',
         ` * const client = new ${clientClassName}();`,
-        ` * const ${resourceName} = client.${resourceName}(${idParam}, 'your-product-api-key');`,
+        idFromApiKey
+            ? ` * const ${resourceName} = client.${resourceName}('your-product-api-key');`
+            : ` * const ${resourceName} = client.${resourceName}(${idParam}, 'your-product-api-key');`,
         ' *',
         ' * // self-hosted: point directly at your own instance instead of *.hyvor.com',
         ` * const client = new ${clientClassName}({ tokenProvider: yourTokenProvider, productUrl: 'https://${product}.example.com' });`,
@@ -62,15 +67,24 @@ export function generateProductClientFile(
         '    /**',
         `     * Resource-level access to a single ${resourceName}.`,
         '     *',
-        `     * @param ${idParam} ${id.description}`,
-        `     * @param apiKey A resource-level API key scoped to this ${resourceName}. If`,
-        "     *  omitted, the client's org-level auth is used instead.",
+        ...(idFromApiKey ? [
+            `     * @param apiKey A resource-level API key, which also identifies the ${resourceName}.`,
+            `     *  If omitted, the client's org-level auth is used instead, and \`${config.headerName}\` must be set in \`headers\`.`,
+        ] : [
+            `     * @param ${idParam} ${id.description}`,
+            `     * @param apiKey A resource-level API key scoped to this ${resourceName}. If`,
+            "     *  omitted, the client's org-level auth is used instead.",
+        ]),
         '     * @param headers Default headers merged into every request made through',
         '     *  the returned client (and its sub-resources). Can be overridden',
         '     *  per-call via `RequestOptions.headers`.',
         '     */',
-        `    ${resourceName}(${idParam}: ${id.stringOnly ? 'string' : 'number | string'}, apiKey: string | null = null, headers: Record<string, string> = {}): ${resourceType} {`,
-        `        return new ${resourceType}(this.transport, ${idParam}, apiKey, headers);`,
+        idFromApiKey
+            ? `    ${resourceName}(apiKey: string | null = null, headers: Record<string, string> = {}): ${resourceType} {`
+            : `    ${resourceName}(${idParam}: ${idType}, apiKey: string | null = null, headers: Record<string, string> = {}): ${resourceType} {`,
+        idFromApiKey
+            ? `        return new ${resourceType}(this.transport, apiKey, headers);`
+            : `        return new ${resourceType}(this.transport, ${idParam}, apiKey, headers);`,
         '    }',
         '}',
     ].join('\n');

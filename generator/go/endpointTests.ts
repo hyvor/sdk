@@ -1,9 +1,9 @@
-import { ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
+import { isIdFromApiKey, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath } from '../testSamples.ts';
 import { multipartKey, queryKey } from './methodGen.ts';
 import { goExported } from './names.ts';
 import { DtoNames } from './types.ts';
-import { GO_MODULE, GoFile } from './write.ts';
+import { CORE_IMPORT, GO_MODULE, GoFile } from './write.ts';
 
 export function generateEndpointsTestFile(
     product: string,
@@ -68,9 +68,13 @@ export function generateEndpointsTestFile(
     const strings = file.use('strings');
     const testing = file.use('testing');
 
+    const resourceArg = isIdFromApiKey(config)
+        ? `${file.use(CORE_IMPORT)}.WithDefaultHeaders(map[string]string{${JSON.stringify(config.headerName)}: ${JSON.stringify(String(id))}})`
+        : JSON.stringify(id);
+
     const body = [
         `func TestEndpoints(t *${testing}.T) {`,
-        `\tresource := func(c ${clientType}) *${pkg}.${goExported(resourceName)}Client { return c.${goExported(resourceName)}(${JSON.stringify(id)}) }`,
+        `\tresource := func(c ${clientType}) *${pkg}.${goExported(resourceName)}Client { return c.${goExported(resourceName)}(${resourceArg}) }`,
         '',
         '\tcases := []struct {',
         '\t\tname     string',

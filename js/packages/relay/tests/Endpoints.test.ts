@@ -15,7 +15,7 @@ interface EndpointCase {
 }
 
 const ID = 5;
-const project = (c: RelayClient) => c.project(ID);
+const project = (c: RelayClient) => c.project(null, { 'X-Project-Id': String(ID) });
 
 const cases: EndpointCase[] = [
     { name: 'analytics.stats', call: c => project(c).analytics.stats(), method: 'GET', path: '/api/console/analytics/stats', body: 'none', response: 'object' },

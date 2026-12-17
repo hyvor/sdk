@@ -28,18 +28,13 @@ needed.
 ```php
 use Hyvor\Sdk\Talk\TalkClient;
 
-// org-level access, via a cloud API key
-$talk = new TalkClient(
-    cloudApiKey: 'your-cloud-api-key', // or tokenProvider: new SomeTokenProviderInterface()
-);
+$talk = new TalkClient();
 
-// POST /api/console/v1/websites - org-level endpoint, not scoped to one website
-$created = $talk->org->websites->create(['name' => 'My Blog', 'domain' => 'blog.example.com']);
+// resource-level access to a specific website, with its API key
+$website = $talk->website($websiteId, 'your-website-api-key');
 
-// resource-level access to a specific website (the cloud API key/token
-// provider must have access to it)
-$domains = $talk->website($websiteId)->domains->update(['domains' => ['blog.example.com']]);
-$mod = $talk->website($websiteId)->mods->create(['user_id' => $userId]);
+$domains = $website->domains->update(['domains' => ['blog.example.com']]);
+$mod = $website->mods->create(['user_id' => $userId]);
 ```
 
 `$talk->website($websiteId)` exposes `domains` and `mods`, plus `delete()` for the website
@@ -50,17 +45,13 @@ itself - matching the [Console API](https://talk.hyvor.com/docs/api-console).
 ```php
 use Hyvor\Sdk\Post\PostClient;
 
-$post = new PostClient(cloudApiKey: 'your-cloud-api-key');
+$post = new PostClient();
 
-// org-level endpoints
-$newsletter = $post->org->newsletters->create(['name' => 'My Newsletter', 'subdomain' => 'my-newsletter']);
+// resource-level access to a specific newsletter, with its API key
+$newsletter = $post->newsletter($newsletterId, 'your-newsletter-api-key');
 
-// resource-level access to a specific newsletter (the cloud API key/token
-// provider must have access to it)
-$newsletter = $post->newsletter($newsletterId)->get();
-
-$issues = $post->newsletter($newsletterId)->issues->list();
-$subscribers = $post->newsletter($newsletterId)->subscribers->list();
+$issues = $newsletter->issues->list();
+$subscribers = $newsletter->subscribers->list();
 ```
 
 `$post->newsletter($newsletterId)` exposes `api_keys`, `exports`, `imports`, `issues`, `lists`,
@@ -70,35 +61,28 @@ $subscribers = $post->newsletter($newsletterId)->subscribers->list();
 `domain`.
 
 Unlike Talk, Post's Console API doesn't embed the newsletter's ID in the URL - every request
-instead carries an `X-Newsletter-Id` header, which is how an org-level cloud API key (otherwise
-valid for every newsletter the org can access) resolves to one specific newsletter.
+instead carries an `X-Newsletter-Id` header.
 
 ### Hyvor Relay
 
 ```php
 use Hyvor\Sdk\Relay\RelayClient;
 
-$relay = new RelayClient(cloudApiKey: 'your-cloud-api-key');
+$relay = new RelayClient();
 
-// org-level endpoint
-$project = $relay->org->projects->create(['name' => 'My Project', 'send_type' => 'transactional']);
-
-// resource-level access to a specific project (the cloud API key/token
-// provider must have access to it)
-$sent = $relay->project($projectId)->sends->send([
+// resource-level access, with a project API key (which identifies the project)
+$sent = $relay->project('your-project-api-key')->sends->send([
     'from' => 'hello@example.com',
     'to' => 'user@example.com',
     'subject' => 'Welcome',
     'body_html' => '<p>Hello!</p>',
 ]);
-
-$stats = $relay->project($projectId)->analytics->stats(['period' => '7d']);
 ```
 
-`$relay->project($projectId)` exposes `analytics`, `api_keys`, `domains`, `project_users`, `sends`,
+`$relay->project(...)` exposes `analytics`, `api_keys`, `domains`, `project_users`, `sends`,
 `suppressions`, and `webhooks`, plus `get()`/`update()` for the project itself - matching the
-[Console API](https://relay.hyvor.com/docs/api-console). Like Post, requests are scoped to the
-project with an `X-Project-Id` header.
+[Console API](https://relay.hyvor.com/docs/api-console). With org-level auth, set the project with
+an `X-Project-Id` header: `$relay->project(headers: ['X-Project-Id' => (string) $projectId])`.
 
 ### Hyvor Blogs
 
@@ -106,16 +90,14 @@ project with an `X-Project-Id` header.
 use Hyvor\Sdk\Blogs\BlogsClient;
 use Hyvor\Sdk\Http\UploadedFile;
 
-$blogs = new BlogsClient(cloudApiKey: 'your-cloud-api-key');
+$blogs = new BlogsClient();
 
-// org-level endpoint
-$created = $blogs->org->blogs->create(['name' => 'My Blog', 'subdomain' => 'my-blog']);
+// resource-level access to a specific blog, by its subdomain, with its API key
+$blog = $blogs->blog('my-blog', 'your-blog-api-key');
 
-// resource-level access to a specific blog, by its subdomain (the cloud API
-// key/token provider must have access to it)
-$posts = $blogs->blog('my-blog')->posts->list(['status' => 'published', 'limit' => 10]);
+$posts = $blog->posts->list(['status' => 'published', 'limit' => 10]);
 
-$media = $blogs->blog('my-blog')->media->upload([
+$media = $blog->media->upload([
     'file' => new UploadedFile('logo.png', file_get_contents('logo.png'), 'image/png'),
 ]);
 ```
@@ -125,43 +107,25 @@ $media = $blogs->blog('my-blog')->media->upload([
 itself - matching the [Console API](https://blogs.hyvor.com/docs/api-console). Like Talk, the blog
 is part of the URL (`/api/console/v0/blog/{subdomain}/...`).
 
-### Using both products together
+### Org-level endpoints
 
-The product clients (`TalkClient`, `PostClient`, `RelayClient`, `BlogsClient`) are fully
-independent - each builds its own token provider (and thus does its own JWT exchange) when
-constructed with `cloudApiKey`. If you use more than one product and want a single shared token/JWT
-instead of one per client, build a `TokenProviderInterface` once and pass it to each:
+Resource-level API keys are generated in the Console of each product and are scoped to a single
+resource, so they can't call org-level endpoints. Those need a client-level `tokenProvider`:
 
 ```php
-use Hyvor\Sdk\Auth\CloudApiKeyTokenProvider;
-use Hyvor\Sdk\Post\PostClient;
-use Hyvor\Sdk\Talk\TalkClient;
+use Hyvor\Sdk\Auth\StaticTokenProvider;
 
-$tokenProvider = new CloudApiKeyTokenProvider('your-cloud-api-key', ...);
+$talk = new TalkClient(tokenProvider: new StaticTokenProvider('your-jwt'));
 
-$talk = new TalkClient(tokenProvider: $tokenProvider);
-$post = new PostClient(tokenProvider: $tokenProvider);
-```
-
-### Resource-level API keys
-
-Resource-level API keys are generated in the Console of each product and are scoped to a
-single resource (e.g. one website). They can be used without any client-level auth:
-
-```php
-$talk = new TalkClient();
-
-$domains = $talk->website($websiteId, 'your-product-api-key')->domains->update(['domains' => ['blog.example.com']]);
-
-// org-level endpoints (like $talk->org->websites->create()) are not supported
-// this way, since resource-level API keys are scoped to a single resource.
+// POST /api/console/v1/websites - org-level endpoint, not scoped to one website
+$created = $talk->org->websites->create(['name' => 'My Blog', 'domain' => 'blog.example.com']);
 ```
 
 ### Configuration
 
 ```php
 $talk = new TalkClient(
-    cloudApiKey: '...',                          // or tokenProvider: ...
+    tokenProvider: $tokenProvider,               // TokenProviderInterface, for org-level endpoints
     productUrl: null,                            // self-hosted override, see below
     logger: $psrLogger,                          // PSR-3 logger, default NullLogger
     httpClient: $psr18Client,                    // Psr\Http\Client\ClientInterface, default: auto-discovered
@@ -184,32 +148,18 @@ self-hosted instance, set `productUrl` instead to point the client directly at i
 
 ```php
 $talk = new TalkClient(
-    tokenProvider: new StaticTokenProvider('your-jwt'), // cloudApiKey/cloud token exchange isn't available self-hosted
+    tokenProvider: new StaticTokenProvider('your-jwt'),
     productUrl: 'https://talk.example.com',
 );
 ```
 
-`cloudApiKey` isn't supported for self-hosted instances (it depends on hyvor.com for the JWT
-exchange) - use `tokenProvider` instead.
-
 ### Authentication
 
-Every product client accepts at most one of (both are optional - see resource-level API keys
-above):
-
-- `cloudApiKey` - a Cloud API key created at `https://hyvor.com/account/org/api-keys`. The SDK
-  exchanges it for a short-lived JWT internally (and refreshes it as needed).
-- `tokenProvider` - a `Hyvor\Sdk\Auth\TokenProviderInterface` implementation for full control over
-  how the bearer token is obtained. `Hyvor\Sdk\Auth\StaticTokenProvider` is included for the common
-  case of using a single, pre-issued token (e.g. a JWT generated by an internal integration):
-
-```php
-use Hyvor\Sdk\Auth\StaticTokenProvider;
-
-$talk = new TalkClient(
-    tokenProvider: new StaticTokenProvider('your-jwt'),
-);
-```
+Requests are authenticated with either a resource-level API key, passed when accessing the
+resource (e.g. `$talk->website($websiteId, $apiKey)`), or a client-level `tokenProvider` - a
+`Hyvor\Sdk\Auth\TokenProviderInterface` implementation for full control over how the bearer token
+is obtained. `Hyvor\Sdk\Auth\StaticTokenProvider` covers the common case of a single, pre-issued
+token.
 
 ### Request options
 
@@ -305,11 +255,9 @@ See [DEV.md](../DEV.md) at the repo root for running tests (with or without Dock
   instead (see Self-hosted instances above). Both org-level endpoints (like
   `$talk->org->websites->create()`) and resource-level ones (everything under
   `$talk->website($id)`) go through this same per-product instance.
-- A `cloudApiKey` is exchanged for a short-lived JWT via `POST {cloudInstance}/api/cloud/token`,
-  then sent as `Authorization: Bearer <jwt>` on Talk requests. A resource-level API key (passed to
-  `$talk->website($id, $apiKey)`) is sent the same way, as a bearer token, without any
-  token exchange - even though the public Console API docs only document `X-API-KEY` auth for
-  resource-level keys.
+- A resource-level API key (passed to `$talk->website($id, $apiKey)`) is sent as
+  `Authorization: Bearer <key>`, even though the public Console API docs only document `X-API-KEY`
+  auth for resource-level keys.
 
 Request inputs are plain arrays, typed with PHPDoc array shapes generated from the Console API
 specs: keys you leave out aren't sent, and a `null` value is sent as a JSON `null`. Response DTOs
@@ -317,6 +265,4 @@ mirror the publicly documented Console APIs one-to-one.
 
 - Post's and Relay's Console API paths (unlike Talk's) don't embed any resource ID - `GET /issues`,
   not `GET /{newsletterId}/issues`. `$post->newsletter($id)` instead sends `X-Newsletter-Id: $id`
-  (and `$relay->project($id)` sends `X-Project-Id: $id`) as a default header on every request made
-  through it and its sub-resources, which is what lets an org-level cloud API key (otherwise valid
-  for every resource the org can access) resolve to one specific resource.
+  as a default header on every request made through it and its sub-resources.

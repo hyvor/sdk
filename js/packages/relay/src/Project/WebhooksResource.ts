@@ -3,7 +3,7 @@ import type { Project } from '../Project.js';
 import type { RequestOptions } from '@hyvor/sdk-core';
 
 /**
- * `client.project(projectId).webhooks`
+ * `client.project(apiKey).webhooks`
  */
 export class WebhooksResource {
     constructor(private readonly client: Project) {

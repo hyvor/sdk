@@ -11,8 +11,6 @@ import (
 
 var ctx = context.Background()
 
-const projectID = 42
-
 func newClient(t *testing.T, http *coretest.FakeHTTPClient) *relay.Client {
 	t.Helper()
 

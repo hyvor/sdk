@@ -1,5 +1,5 @@
 import { pascalCase } from '../helpers.ts';
-import { Endpoint, ProcessedSchema, ProductConfig } from '../schema.ts';
+import { Endpoint, isIdFromApiKey, ProcessedSchema, ProductConfig } from '../schema.ts';
 import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor, sampleResourceId } from '../testSamples.ts';
 import { DtoImportMap } from './types.ts';
 
@@ -27,7 +27,9 @@ export function generateEndpointsTestFile(
         return fqcn.split('\\').pop()!;
     };
 
-    const resource = `$c->${processed.selfGroupName}(self::ID)`;
+    const resource = isIdFromApiKey(config)
+        ? `$c->${processed.selfGroupName}(headers: ['${config.headerName}' => (string) self::ID])`
+        : `$c->${processed.selfGroupName}(self::ID)`;
     const rows: Array<{ label: string, target: string, endpoint: Endpoint, org: boolean }> = [
         ...processed.endpoints.resource.flatMap(group => group.endpoints.map(endpoint => {
             const self = group.name === processed.selfGroupName;

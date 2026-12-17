@@ -8,7 +8,7 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
-// ProjectDomainsResource is reachable as `client.Project(projectID).Domains`.
+// ProjectDomainsResource is reachable as `client.Project().Domains`.
 type ProjectDomainsResource struct {
 	client *ProjectClient
 }

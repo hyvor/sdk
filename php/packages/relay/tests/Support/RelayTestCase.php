@@ -17,8 +17,6 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class RelayTestCase extends TestCase
 {
-    protected const PROJECT_ID = 42;
-
     protected function client(FakeHttpClient $httpClient, int $retryMaxAttempts = 3): RelayClient
     {
         $factory = new Psr17Factory();

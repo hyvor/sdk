@@ -9,7 +9,7 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
-// ProjectWebhooksResource is reachable as `client.Project(projectID).Webhooks`.
+// ProjectWebhooksResource is reachable as `client.Project().Webhooks`.
 type ProjectWebhooksResource struct {
 	client *ProjectClient
 }

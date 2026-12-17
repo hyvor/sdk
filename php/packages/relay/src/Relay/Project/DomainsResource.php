@@ -10,7 +10,7 @@ use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
 
 /**
- * `$client->project($projectId)->domains`
+ * `$client->project($apiKey)->domains`
  */
 final class DomainsResource
 {

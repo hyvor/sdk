@@ -11,7 +11,7 @@ use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
 
 /**
- * `$client->project($projectId)->analytics`
+ * `$client->project($apiKey)->analytics`
  */
 final class AnalyticsResource
 {

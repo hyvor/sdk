@@ -4,13 +4,12 @@ package relay
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/hyvor/sdk-go/core"
 )
 
 // ProjectClient gives resource-level access to a single project, returned by
-// `client.Project(projectID)`.
+// `client.Project()`.
 //
 // Authenticated either with the client's org-level auth (a cloud API
 // key or token provider, which must have access to this project), or
@@ -25,21 +24,16 @@ type ProjectClient struct {
 	Webhooks     *ProjectWebhooksResource
 
 	transport *core.Transport
-	projectID int
 	apiKey    string
 	headers   map[string]string
 }
 
-func newProjectClient(transport *core.Transport, projectID int, opts ...core.ResourceOption) *ProjectClient {
+func newProjectClient(transport *core.Transport, opts ...core.ResourceOption) *ProjectClient {
 	o := core.NewResourceOptions(opts)
-	headers := map[string]string{"X-Project-Id": strconv.Itoa(projectID)}
-	for name, value := range o.Headers {
-		headers[name] = value
-	}
+	headers := o.Headers
 
 	c := &ProjectClient{
 		transport: transport,
-		projectID: projectID,
 		apiKey:    o.APIKey,
 		headers:   headers,
 	}

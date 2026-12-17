@@ -121,7 +121,7 @@ const relay = new RelayClient({ cloudApiKey: "your-cloud-api-key" });
 const comments = talk.website(websiteId).comments.list();
 const posts = blogs.blog(blogSubdomain).posts.list(); // for supports id or subdomain
 const issues = post.newsletter(newsletterId).issues.list();
-const sends = relay.project(projectId).sends.list();
+const sends = relay.project(null, { "X-Project-Id": String(projectId) }).sends.list();
 
 /**
  * Calling an org-level endpoint
@@ -149,7 +149,7 @@ const relay = new RelayClient();
 const comments = talk.website(websiteId, "your-product-api-key").comments.list();
 const posts = blogs.blog(blogSubdomain, "your-product-api-key").posts.list();
 const issues = post.newsletter(newsletterId, "your-product-api-key").issues.list();
-const sends = relay.project(projectId, "your-product-api-key").sends.list();
+const sends = relay.project("your-product-api-key").sends.list();
 
 // org-level endpoints are not supported this way
 // because resource-level API keys are scoped to a specific resource (website, blog, etc.)

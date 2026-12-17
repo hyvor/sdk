@@ -3,7 +3,7 @@ import type { Project } from '../Project.js';
 import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
 
 /**
- * `client.project(projectId).analytics`
+ * `client.project(apiKey).analytics`
  */
 export class AnalyticsResource {
     constructor(private readonly client: Project) {

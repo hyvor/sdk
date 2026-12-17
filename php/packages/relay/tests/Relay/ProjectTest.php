@@ -14,28 +14,14 @@ use Hyvor\Sdk\Tests\Support\RelayTestCase;
 
 final class ProjectTest extends RelayTestCase
 {
-    public function testTheProjectIdIsSentInTheXProjectIdHeader(): void
-    {
-        $http = new FakeHttpClient();
-        $this->queueJson($http, []);
-
-        $this->client($http)->project(self::PROJECT_ID)->webhooks->delete(1);
-
-        $request = $http->requests[0];
-        self::assertSame($this->baseUrl() . '/webhooks/1', (string) $request->getUri());
-        self::assertSame((string) self::PROJECT_ID, $request->getHeaderLine('X-Project-Id'));
-    }
-
     public function testProjectHeadersAreSentWithEveryRequest(): void
     {
         $http = new FakeHttpClient();
         $this->queueJson($http, []);
 
-        $this->client($http)->project(self::PROJECT_ID, headers: ['X-Custom' => 'value'])->webhooks->delete(1);
+        $this->client($http)->project(headers: ['X-Custom' => 'value'])->webhooks->delete(1);
 
-        $request = $http->requests[0];
-        self::assertSame('value', $request->getHeaderLine('X-Custom'));
-        self::assertSame((string) self::PROJECT_ID, $request->getHeaderLine('X-Project-Id'));
+        self::assertSame('value', $http->requests[0]->getHeaderLine('X-Custom'));
     }
 
     public function testOrgEndpointsAreNotScopedToAProject(): void
@@ -55,7 +41,7 @@ final class ProjectTest extends RelayTestCase
         $http = new FakeHttpClient();
         $this->queueJson($http, []);
 
-        $this->client($http)->project(self::PROJECT_ID, 'project-api-key')->webhooks->delete(1);
+        $this->client($http)->project('project-api-key')->webhooks->delete(1);
 
         self::assertSame('Bearer project-api-key', $http->requests[0]->getHeaderLine('Authorization'));
     }
@@ -68,7 +54,7 @@ final class ProjectTest extends RelayTestCase
             'recipients' => [DtoFixtures::make(SendRecipient::class, ['address' => 'user@example.com', 'status' => 'bounced'])],
         ]));
 
-        $send = $this->client($http)->project(self::PROJECT_ID)->sends->get(1);
+        $send = $this->client($http)->project()->sends->get(1);
 
         self::assertSame('Welcome', $send->subject);
         self::assertCount(1, $send->recipients);

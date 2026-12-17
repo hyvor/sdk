@@ -12,7 +12,7 @@ import { HyvorBaseClient, type HyvorBaseClientOptions } from '@hyvor/sdk-core';
  *
  * // resource-level access, via a per-product API key, no client-level auth needed
  * const client = new RelayClient();
- * const project = client.project(projectId, 'your-product-api-key');
+ * const project = client.project('your-product-api-key');
  *
  * // self-hosted: point directly at your own instance instead of *.hyvor.com
  * const client = new RelayClient({ tokenProvider: yourTokenProvider, productUrl: 'https://relay.example.com' });
@@ -34,14 +34,13 @@ export class RelayClient extends HyvorBaseClient {
     /**
      * Resource-level access to a single project.
      *
-     * @param projectId The project's ID.
-     * @param apiKey A resource-level API key scoped to this project. If
-     *  omitted, the client's org-level auth is used instead.
+     * @param apiKey A resource-level API key, which also identifies the project.
+     *  If omitted, the client's org-level auth is used instead, and `X-Project-Id` must be set in `headers`.
      * @param headers Default headers merged into every request made through
      *  the returned client (and its sub-resources). Can be overridden
      *  per-call via `RequestOptions.headers`.
      */
-    project(projectId: number | string, apiKey: string | null = null, headers: Record<string, string> = {}): Project {
-        return new Project(this.transport, projectId, apiKey, headers);
+    project(apiKey: string | null = null, headers: Record<string, string> = {}): Project {
+        return new Project(this.transport, apiKey, headers);
     }
 }

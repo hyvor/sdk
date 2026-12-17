@@ -13,7 +13,7 @@ use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
 
 /**
- * `$client->project($projectId)->sends`
+ * `$client->project($apiKey)->sends`
  */
 final class SendsResource
 {

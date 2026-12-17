@@ -1,4 +1,4 @@
-import { EndpointsGroup, ProcessedSchema, ProductConfig } from '../schema.ts';
+import { EndpointsGroup, isIdFromApiKey, ProcessedSchema, ProductConfig } from '../schema.ts';
 import { renderMethod } from './methodGen.ts';
 import { goExported, goParamName } from './names.ts';
 import { DtoNames } from './types.ts';
@@ -149,6 +149,8 @@ export function generateResourceFiles(
     const clientName = `${goExported(resourceName)}Client`;
     const id = resourceID(resourceName, config);
     const idField = id.name;
+    const idFromApiKey = isIdFromApiKey(config);
+    const resourceArg = idFromApiKey ? '' : idField;
     const resourceSlug = fileSlug(resourceName);
 
     const selfMethodNames = new Set((selfGroup?.endpoints ?? []).map(endpoint => goExported(endpoint.methodName)));
@@ -168,7 +170,10 @@ export function generateResourceFiles(
     let headersInit: string[];
     let pathBody: string;
 
-    if (config.scope === 'header') {
+    if (idFromApiKey) {
+        headersInit = ['\theaders := o.Headers'];
+        pathBody = '\treturn suffix';
+    } else if (config.scope === 'header') {
         const strconv = file.use('strconv');
         headersInit = [
             `\theaders := map[string]string{${JSON.stringify(config.headerName)}: ${strconv}.Itoa(${idField})}`,
@@ -197,7 +202,7 @@ export function generateResourceFiles(
 
     const body = [
         `// ${clientName} gives resource-level access to a single ${resourceName}, returned by`,
-        `// \`client.${goExported(resourceName)}(${idField})\`.`,
+        `// \`client.${goExported(resourceName)}(${resourceArg})\`.`,
         '//',
         "// Authenticated either with the client's org-level auth (a cloud API",
         `// key or token provider, which must have access to this ${resourceName}), or`,
@@ -206,18 +211,18 @@ export function generateResourceFiles(
         ...fields,
         '',
         '\ttransport *' + `${core}.Transport`,
-        `\t${idField} ${id.type}`,
+        ...(idFromApiKey ? [] : [`\t${idField} ${id.type}`]),
         '\tapiKey string',
         '\theaders map[string]string',
         '}',
         '',
-        `func new${clientName}(transport *${core}.Transport, ${idField} ${id.type}, opts ...${core}.ResourceOption) *${clientName} {`,
+        `func new${clientName}(transport *${core}.Transport, ${idFromApiKey ? '' : `${idField} ${id.type}, `}opts ...${core}.ResourceOption) *${clientName} {`,
         `\to := ${core}.NewResourceOptions(opts)`,
         ...headersInit,
         '',
         `\tc := &${clientName}{`,
         '\t\ttransport: transport,',
-        `\t\t${idField}: ${idField},`,
+        ...(idFromApiKey ? [] : [`\t\t${idField}: ${idField},`]),
         '\t\tapiKey: o.APIKey,',
         '\t\theaders: headers,',
         '\t}',
@@ -259,7 +264,7 @@ export function generateResourceFiles(
         );
 
         const subBody = [
-            `// ${typeName} is reachable as \`client.${goExported(resourceName)}(${idField}).${goExported(group.name)}\`.`,
+            `// ${typeName} is reachable as \`client.${goExported(resourceName)}(${resourceArg}).${goExported(group.name)}\`.`,
             `type ${typeName} struct {`,
             `\tclient *${clientName}`,
             '}',

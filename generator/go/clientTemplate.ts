@@ -1,7 +1,7 @@
 import { pascalCase } from '../helpers.ts';
 import { goExported } from './names.ts';
 import { CORE_IMPORT, GoFile, GoGeneratedFile } from './write.ts';
-import { ProductConfig } from '../schema.ts';
+import { isIdFromApiKey, ProductConfig } from '../schema.ts';
 import { resourceID } from './resources.ts';
 
 /**
@@ -23,6 +23,7 @@ export function generateProductClientFile(
     const id = resourceID(resourceName, config);
     const idParam = id.name;
     const core = file.use(CORE_IMPORT);
+    const idFromApiKey = isIdFromApiKey(config);
 
     const body = [
         `// Package ${product} is the official Go SDK for Hyvor ${productPascal}.`,
@@ -35,7 +36,9 @@ export function generateProductClientFile(
         '// Resource-level access, via a per-product API key, no client-level auth needed:',
         '//',
         `//\tclient, err := ${product}.NewClient()`,
-        `//\t${resourceName} := client.${resourceGo}(${idParam}, core.WithAPIKey("your-product-api-key"))`,
+        idFromApiKey
+            ? `//\t${resourceName} := client.${resourceGo}(core.WithAPIKey("your-product-api-key"))`
+            : `//\t${resourceName} := client.${resourceGo}(${idParam}, core.WithAPIKey("your-product-api-key"))`,
         '//',
         '// Self-hosted: point directly at your own instance instead of *.hyvor.com:',
         '//',
@@ -66,12 +69,22 @@ export function generateProductClientFile(
         '',
         `// ${resourceGo} gives resource-level access to a single ${resourceName}.`,
         '//',
-        `// If no ${core}.WithAPIKey is given, the client's org-level auth is used`,
-        `// instead. ${core}.WithDefaultHeaders sets headers merged into every request`,
-        '// made through the returned client (and its sub-resources).',
-        `func (c *Client) ${resourceGo}(${idParam} ${id.type}, opts ...${core}.ResourceOption) *${resourceClient} {`,
-        `\treturn new${resourceClient}(c.transport, ${idParam}, opts...)`,
-        '}',
+        ...(idFromApiKey ? [
+            `// If no ${core}.WithAPIKey is given, the client's org-level auth is used`,
+            `// instead, and ${config.headerName} must be set with ${core}.WithDefaultHeaders,`,
+            '// which sets headers merged into every request made through the returned',
+            '// client (and its sub-resources).',
+            `func (c *Client) ${resourceGo}(opts ...${core}.ResourceOption) *${resourceClient} {`,
+            `\treturn new${resourceClient}(c.transport, opts...)`,
+            '}',
+        ] : [
+            `// If no ${core}.WithAPIKey is given, the client's org-level auth is used`,
+            `// instead. ${core}.WithDefaultHeaders sets headers merged into every request`,
+            '// made through the returned client (and its sub-resources).',
+            `func (c *Client) ${resourceGo}(${idParam} ${id.type}, opts ...${core}.ResourceOption) *${resourceClient} {`,
+            `\treturn new${resourceClient}(c.transport, ${idParam}, opts...)`,
+            '}',
+        ]),
     ].join('\n');
 
     return { relativePath: 'client.go', content: file.render(body, true) };

@@ -10,7 +10,7 @@ import type { RequestOptions, Transport } from '@hyvor/sdk-core';
 
 /**
  * Resource-level access to a single project, accessible via
- * `client.project(projectId)`.
+ * `client.project(apiKey)`.
  *
  * Authenticated either with the client's org-level auth (a cloud API
  * key or token provider, which must have access to this project), or
@@ -24,16 +24,12 @@ export class Project {
     readonly sends: SendsResource;
     readonly suppressions: SuppressionsResource;
     readonly webhooks: WebhooksResource;
-    private readonly resourceHeaders: Record<string, string>;
 
     constructor(
         readonly transport: Transport,
-        private readonly projectId: number | string,
         private readonly apiKey: string | null = null,
         private readonly headers: Record<string, string> = {},
     ) {
-        this.resourceHeaders = { 'X-Project-Id': String(projectId), ...headers };
-
         this.analytics = new AnalyticsResource(this);
         this.apiKeys = new ApiKeysResource(this);
         this.domains = new DomainsResource(this);
@@ -48,7 +44,7 @@ export class Project {
     }
 
     async request(method: string, path: string, jsonBody: unknown = null, options?: RequestOptions): Promise<unknown> {
-        return this.transport.request(method, path, jsonBody, options, this.apiKey, this.resourceHeaders);
+        return this.transport.request(method, path, jsonBody, options, this.apiKey, this.headers);
     }
 
     /**

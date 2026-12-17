@@ -8,7 +8,7 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
-// ProjectAnalyticsResource is reachable as `client.Project(projectID).Analytics`.
+// ProjectAnalyticsResource is reachable as `client.Project().Analytics`.
 type ProjectAnalyticsResource struct {
 	client *ProjectClient
 }

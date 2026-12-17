@@ -26,21 +26,13 @@ your own via the `httpClient` option.
 ```ts
 import { TalkClient } from '@hyvor/sdk-talk';
 
-// org-level access, via a cloud API key
-const talk = new TalkClient({
-    cloudApiKey: 'your-cloud-api-key', // or tokenProvider: yourTokenProviderImplementation
-});
+const talk = new TalkClient();
 
-// POST /api/console/v1/websites - org-level endpoint, not scoped to one website
-const newWebsite = await talk.org.websites.create({
-    name: 'My Blog',
-    domain: 'blog.example.com',
-});
+// resource-level access to a specific website, with its API key
+const website = talk.website(websiteId, 'your-website-api-key');
 
-// resource-level access to a specific website (the cloud API key/token
-// provider must have access to it)
-const domains = await talk.website(websiteId).domains.update({ domains: ['blog.example.com'] });
-const mod = await talk.website(websiteId).mods.create({ user_id: userId });
+const domains = await website.domains.update({ domains: ['blog.example.com'] });
+const mod = await website.mods.create({ user_id: userId });
 ```
 
 `talk.website(websiteId)` exposes `domains` and `mods`, plus `delete()` for the website itself -
@@ -51,17 +43,13 @@ matching the [Console API](https://talk.hyvor.com/docs/api-console).
 ```ts
 import { PostClient } from '@hyvor/sdk-post';
 
-const post = new PostClient({ cloudApiKey: 'your-cloud-api-key' });
+const post = new PostClient();
 
-// org-level endpoints
-const created = await post.org.newsletters.create({ name: 'My Newsletter', subdomain: 'my-newsletter' });
+// resource-level access to a specific newsletter, with its API key
+const newsletter = post.newsletter(newsletterId, 'your-newsletter-api-key');
 
-// resource-level access to a specific newsletter (the cloud API key/token
-// provider must have access to it)
-const newsletter = await post.newsletter(newsletterId).get();
-
-const issues = await post.newsletter(newsletterId).issues.list();
-const subscribers = await post.newsletter(newsletterId).subscribers.list();
+const issues = await newsletter.issues.list();
+const subscribers = await newsletter.subscribers.list();
 ```
 
 `post.newsletter(newsletterId)` exposes `apiKeys`, `exports`, `imports`, `issues`, `lists`, `media`,
@@ -71,51 +59,42 @@ const subscribers = await post.newsletter(newsletterId).subscribers.list();
 `domain`.
 
 Unlike Talk, Post's Console API doesn't embed the newsletter's ID in the URL - every request instead
-carries an `X-Newsletter-Id` header, which is how an org-level cloud API key (otherwise valid for
-every newsletter the org can access) resolves to one specific newsletter.
+carries an `X-Newsletter-Id` header.
 
 ### Hyvor Relay
 
 ```ts
-import { Dto, RelayClient } from '@hyvor/sdk-relay';
+import { RelayClient } from '@hyvor/sdk-relay';
 
-const relay = new RelayClient({ cloudApiKey: 'your-cloud-api-key' });
+const relay = new RelayClient();
 
-// org-level endpoint
-const project = await relay.org.projects.create({ name: 'My Project', send_type: Dto.ProjectSendType.TRANSACTIONAL });
-
-// resource-level access to a specific project (the cloud API key/token
-// provider must have access to it)
-const sent = await relay.project(projectId).sends.send({
+// resource-level access, with a project API key (which identifies the project)
+const sent = await relay.project('your-project-api-key').sends.send({
     from: 'hello@example.com',
     to: 'user@example.com',
     subject: 'Welcome',
     body_html: '<p>Hello!</p>',
 });
-
-const stats = await relay.project(projectId).analytics.stats({ period: '7d' });
 ```
 
-`relay.project(projectId)` exposes `analytics`, `apiKeys`, `domains`, `projectUsers`, `sends`,
+`relay.project(...)` exposes `analytics`, `apiKeys`, `domains`, `projectUsers`, `sends`,
 `suppressions`, and `webhooks`, plus `get()`/`update()` for the project itself - matching the
-[Console API](https://relay.hyvor.com/docs/api-console). Like Post, requests are scoped to the
-project with an `X-Project-Id` header.
+[Console API](https://relay.hyvor.com/docs/api-console). With org-level auth, set the project with
+an `X-Project-Id` header: `relay.project(null, { 'X-Project-Id': String(projectId) })`.
 
 ### Hyvor Blogs
 
 ```ts
 import { BlogsClient } from '@hyvor/sdk-blogs';
 
-const blogs = new BlogsClient({ cloudApiKey: 'your-cloud-api-key' });
+const blogs = new BlogsClient();
 
-// org-level endpoint
-const created = await blogs.org.blogs.create({ name: 'My Blog', subdomain: 'my-blog' });
+// resource-level access to a specific blog, by its subdomain, with its API key
+const blog = blogs.blog('my-blog', 'your-blog-api-key');
 
-// resource-level access to a specific blog, by its subdomain (the cloud API
-// key/token provider must have access to it)
-const posts = await blogs.blog('my-blog').posts.list({ status: 'published', limit: 10 });
+const posts = await blog.posts.list({ status: 'published', limit: 10 });
 
-const media = await blogs.blog('my-blog').media.upload({
+const media = await blog.media.upload({
     file: { filename: 'logo.png', contents: logoBytes, contentType: 'image/png' },
 });
 ```
@@ -143,48 +122,25 @@ import { Dto as PostDto, PostClient } from '@hyvor/sdk-post';
 const status: PostDto.IssueStatus = PostDto.IssueStatus.SENT;
 ```
 
-### Using both products together
-
-The product clients (`TalkClient`, `PostClient`, `RelayClient`, `BlogsClient`) are fully
-independent - each builds its own token provider (and thus does its own JWT exchange) when
-constructed with `cloudApiKey`. If you use more than one product and want a single shared token/JWT
-instead of one per client, build a `TokenProvider` once and pass it to each:
-
-```ts
-import { CloudApiKeyTokenProvider, FetchHttpClient, NullLogger } from '@hyvor/sdk-core';
-import { PostClient } from '@hyvor/sdk-post';
-import { TalkClient } from '@hyvor/sdk-talk';
-
-const tokenProvider = new CloudApiKeyTokenProvider(
-    'your-cloud-api-key',
-    'https://hyvor.com',
-    new FetchHttpClient(),
-    new NullLogger(),
-);
-
-const talk = new TalkClient({ tokenProvider });
-const post = new PostClient({ tokenProvider });
-```
-
-### Resource-level API keys
+### Org-level endpoints
 
 Resource-level API keys are generated in the Console of each product and are scoped to a single
-resource (ex: one website). They can be used without any client-level auth:
+resource, so they can't call org-level endpoints. Those need a client-level `tokenProvider`:
 
 ```ts
-const talk = new TalkClient();
+import { StaticTokenProvider } from '@hyvor/sdk-core';
 
-const domains = await talk.website(websiteId, 'your-product-api-key').domains.update({ domains: ['blog.example.com'] });
+const talk = new TalkClient({ tokenProvider: new StaticTokenProvider('your-jwt') });
 
-// org-level endpoints (like talk.org.websites.create()) are not supported this
-// way, since resource-level API keys are scoped to a single resource.
+// POST /api/console/v1/websites - org-level endpoint, not scoped to one website
+const created = await talk.org.websites.create({ name: 'My Blog', domain: 'blog.example.com' });
 ```
 
 ### Configuration
 
 ```ts
 const talk = new TalkClient({
-    cloudApiKey: '...',                 // or tokenProvider: ...
+    tokenProvider: yourTokenProvider,   // TokenProvider, for org-level endpoints
     productUrl: null,                   // self-hosted override, see below
     logger: yourLogger,                 // Logger, default: NullLogger
     httpClient: yourHttpClient,         // HttpClient, default: fetch-based
@@ -207,24 +163,17 @@ self-hosted instance, set `productUrl` instead to point the client directly at i
 import { StaticTokenProvider } from '@hyvor/sdk-core';
 
 const talk = new TalkClient({
-    tokenProvider: new StaticTokenProvider('your-jwt'), // cloudApiKey/cloud token exchange isn't available self-hosted
+    tokenProvider: new StaticTokenProvider('your-jwt'),
     productUrl: 'https://talk.example.com',
 });
 ```
 
-`cloudApiKey` isn't supported for self-hosted instances (it depends on hyvor.com for the JWT
-exchange) - use `tokenProvider` instead.
-
 ### Authentication
 
-Every product client accepts at most one of (both are optional - see resource-level API keys
-above):
-
-- `cloudApiKey` - a Cloud API key created at `https://hyvor.com/account/org/api-keys`. The SDK
-  exchanges it for a short-lived JWT internally (and refreshes it as needed).
-- `tokenProvider` - a `TokenProvider` implementation for full control over how the bearer token is
-  obtained. `StaticTokenProvider` (from `@hyvor/sdk-core`) is included for the common case of using
-  a single, pre-issued token (ex: a JWT generated by an internal integration).
+Requests are authenticated with either a resource-level API key, passed when accessing the
+resource (ex: `talk.website(websiteId, apiKey)`), or a client-level `tokenProvider` - a
+`TokenProvider` implementation for full control over how the bearer token is obtained.
+`StaticTokenProvider` (from `@hyvor/sdk-core`) covers the common case of a single, pre-issued token.
 
 ### Request options
 
@@ -264,10 +213,9 @@ See [DEV.md](../DEV.md) at the repo root for running tests (with or without Dock
   (see Self-hosted instances above). Both org-level endpoints (like `talk.org.websites.create()`)
   and resource-level ones (everything under `talk.website(id)`) go through this same per-product
   instance.
-- A `cloudApiKey` is exchanged for a short-lived JWT via `POST {cloudInstance}/api/cloud/token`,
-  then sent as `Authorization: Bearer <jwt>` on Talk requests. A resource-level API key (passed to
-  `talk.website(id, apiKey)`) is sent the same way, as a bearer token, without any token exchange -
-  even though the public Console API docs only document `X-API-KEY` auth for resource-level keys.
+- A resource-level API key (passed to `talk.website(id, apiKey)`) is sent as
+  `Authorization: Bearer <key>`, even though the public Console API docs only document `X-API-KEY`
+  auth for resource-level keys.
 - Response DTOs are plain TS interfaces (not classes) - the API's JSON field names already match a
   DTO's property names one-to-one, so there's no runtime (de)normalization step, unlike the PHP
   SDK's reflection-based denormalizer.

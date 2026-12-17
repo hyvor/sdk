@@ -1,5 +1,5 @@
 import { enumKey, pascalCase } from '../helpers.ts';
-import { Endpoint, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
+import { Endpoint, isIdFromApiKey, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor, sampleResourceId } from '../testSamples.ts';
 import { resourceReservedMembers, subresourcePropName } from './resources.ts';
 import { DtoImportMap } from './types.ts';
@@ -77,7 +77,7 @@ export function generateEndpointsTestFile(
         '}',
         '',
         `const ID = ${sampleResourceId(config)};`,
-        `const ${resourceName} = (c: ${clientClass}) => c.${resourceName}(ID);`,
+        `const ${resourceName} = (c: ${clientClass}) => c.${resourceName}(${isIdFromApiKey(config) ? `null, { '${config.headerName}': String(ID) }` : 'ID'});`,
         '',
         'const cases: EndpointCase[] = [',
         ...lines,

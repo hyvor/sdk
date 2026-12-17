@@ -10,7 +10,7 @@ use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
 
 /**
- * `$client->project($projectId)->project_users`
+ * `$client->project($apiKey)->project_users`
  */
 final class ProjectUsersResource
 {

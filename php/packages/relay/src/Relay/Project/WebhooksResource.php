@@ -11,7 +11,7 @@ use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
 
 /**
- * `$client->project($projectId)->webhooks`
+ * `$client->project($apiKey)->webhooks`
  */
 final class WebhooksResource
 {

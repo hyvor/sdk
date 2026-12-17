@@ -18,7 +18,7 @@ use Hyvor\Sdk\RequestOptions;
 
 /**
  * Resource-level access to a single project, accessible via
- * `$client->project($projectId)`.
+ * `$client->project($apiKey)`.
  *
  * Authenticated either with the client's org-level auth (a cloud API
  * key or token provider, which must have access to this project), or
@@ -33,8 +33,6 @@ final class Project
     public readonly SendsResource $sends;
     public readonly SuppressionsResource $suppressions;
     public readonly WebhooksResource $webhooks;
-    /** @var array<string, string> */
-    private readonly array $resourceHeaders;
 
     /**
      * @param array<string, string> $headers Default headers merged into
@@ -42,12 +40,9 @@ final class Project
      */
     public function __construct(
         public readonly Transport $transport,
-        private readonly int|string $projectId,
         private readonly ?string $apiKey = null,
         private readonly array $headers = [],
     ) {
-        $this->resourceHeaders = ['X-Project-Id' => (string) $projectId, ...$headers];
-
         $this->analytics = new AnalyticsResource($this);
         $this->api_keys = new ApiKeysResource($this);
         $this->domains = new DomainsResource($this);
@@ -74,7 +69,7 @@ final class Project
         ?array $jsonBody = null,
         ?RequestOptions $options = null,
     ): array {
-        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->resourceHeaders);
+        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->headers);
     }
 
     /**
