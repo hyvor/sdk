@@ -3,7 +3,7 @@
     "description": "Shared HTTP transport, auth, serialization, and exceptions for HYVOR product SDKs. Not intended to be required directly - installed transitively by hyvor/sdk-* product packages.",
     "type": "library",
     "license": "MIT",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "require": {
         "php": ">=8.4",
         "ext-json": "*",
