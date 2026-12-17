@@ -20,8 +20,8 @@ type ProjectSendsResource struct {
 // Returns a paginated list of emails sent from the project.
 //
 // GET /api/console/sends
-func (r *ProjectSendsResource) List(ctx context.Context, opts ...core.RequestOption) ([]Send, error) {
-	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/sends"), nil, opts)
+func (r *ProjectSendsResource) List(ctx context.Context, query SendsListQuery, opts ...core.RequestOption) ([]Send, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/sends")+core.QueryString(query), nil, opts)
 	if err != nil {
 		return nil, err
 	}

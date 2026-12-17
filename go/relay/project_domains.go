@@ -18,8 +18,8 @@ type ProjectDomainsResource struct {
 // Returns all domains registered for the project.
 //
 // GET /api/console/domains
-func (r *ProjectDomainsResource) List(ctx context.Context, opts ...core.RequestOption) ([]Domain, error) {
-	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/domains"), nil, opts)
+func (r *ProjectDomainsResource) List(ctx context.Context, query DomainsListQuery, opts ...core.RequestOption) ([]Domain, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/domains")+core.QueryString(query), nil, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -67,8 +67,8 @@ func (r *ProjectDomainsResource) Verify(ctx context.Context, data DomainIDOrDoma
 // Returns a single domain identified by its ID or domain name.
 //
 // GET /api/console/domains/by
-func (r *ProjectDomainsResource) Get(ctx context.Context, data DomainIDOrDomainInput, opts ...core.RequestOption) (*Domain, error) {
-	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/domains/by"), data, opts)
+func (r *ProjectDomainsResource) Get(ctx context.Context, query DomainsGetQuery, opts ...core.RequestOption) (*Domain, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/domains/by")+core.QueryString(query), nil, opts)
 	if err != nil {
 		return nil, err
 	}

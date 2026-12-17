@@ -16,7 +16,6 @@ import (
 // with a resource-level API key (see core.WithAPIKey).
 type ProjectClient struct {
 	Analytics    *ProjectAnalyticsResource
-	APIKeys      *ProjectAPIKeysResource
 	Domains      *ProjectDomainsResource
 	ProjectUsers *ProjectProjectUsersResource
 	Sends        *ProjectSendsResource
@@ -38,7 +37,6 @@ func newProjectClient(transport *core.Transport, opts ...core.ResourceOption) *P
 		headers:   headers,
 	}
 	c.Analytics = &ProjectAnalyticsResource{client: c}
-	c.APIKeys = &ProjectAPIKeysResource{client: c}
 	c.Domains = &ProjectDomainsResource{client: c}
 	c.ProjectUsers = &ProjectProjectUsersResource{client: c}
 	c.Sends = &ProjectSendsResource{client: c}

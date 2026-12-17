@@ -23,7 +23,7 @@ final class ProjectsResource
      *
      * Creates a new project in the current organization and adds the authenticated user to it.
      *
-     * POST /api/console/project
+     * POST /api/console/projects
      *
      * @param array{
      *     name: string,
@@ -34,7 +34,7 @@ final class ProjectsResource
      */
     public function create(array $data, ?RequestOptions $options = null): ProjectUser
     {
-        $result = $this->transport->request('POST', '/api/console/project', $data, $options);
+        $result = $this->transport->request('POST', '/api/console/projects', $data, $options);
 
         return $this->transport->denormalize($result, ProjectUser::class);
     }

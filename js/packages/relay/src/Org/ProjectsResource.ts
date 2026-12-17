@@ -13,10 +13,10 @@ export class ProjectsResource {
      *
      * Creates a new project in the current organization and adds the authenticated user to it.
      *
-     * POST /api/console/project
+     * POST /api/console/projects
      */
     async create(data: CreateProjectInput, options?: RequestOptions): Promise<ProjectUser> {
-        const result = await this.transport.request('POST', '/api/console/project', data, options);
+        const result = await this.transport.request('POST', '/api/console/projects', data, options);
 
         return this.transport.denormalize<ProjectUser>(result);
     }

@@ -12,7 +12,6 @@ final class ProjectUser
         /** @var string[] */
         public readonly array $scopes,
         public readonly ProjectUserMini $user,
-        public readonly ?string $oidc_sub,
         public readonly Project $project,
     ) {
     }

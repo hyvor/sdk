@@ -1,6 +1,6 @@
-import type { RetrySendInput, Send, SendContent, SendEmailInput, SendsRetryResponse, SendsSendResponse } from '../Dto.js';
+import type { RetrySendInput, Send, SendContent, SendEmailInput, SendRecipientStatus, SendsRetryResponse, SendsSendResponse } from '../Dto.js';
 import type { Project } from '../Project.js';
-import type { RequestOptions } from '@hyvor/sdk-core';
+import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
 
 /**
  * `client.project(apiKey).sends`
@@ -16,8 +16,8 @@ export class SendsResource {
      *
      * GET /api/console/sends
      */
-    async list(options?: RequestOptions): Promise<Send[]> {
-        const result = await this.client.request('GET', this.client.path('/api/console/sends'), null, options);
+    async list(query: { limit?: number; before_id?: number | null; status?: SendRecipientStatus | null; from?: string | null; to?: string | null; subject?: string | null; date_from?: string | null; date_to?: string | null } = {}, options?: RequestOptions): Promise<Send[]> {
+        const result = await this.client.request('GET', this.client.path('/api/console/sends') + buildQueryString(query), null, options);
 
         return this.client.transport.denormalizeList<Send>(result);
     }

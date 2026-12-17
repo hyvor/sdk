@@ -68,8 +68,8 @@ func (r *ProjectWebhooksResource) Update(ctx context.Context, id int, data Updat
 // Returns delivery attempts for webhooks of the project.
 //
 // GET /api/console/webhooks/deliveries
-func (r *ProjectWebhooksResource) ListDeliveries(ctx context.Context, opts ...core.RequestOption) ([]WebhookDelivery, error) {
-	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/webhooks/deliveries"), nil, opts)
+func (r *ProjectWebhooksResource) ListDeliveries(ctx context.Context, query WebhooksListDeliveriesQuery, opts ...core.RequestOption) ([]WebhookDelivery, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/webhooks/deliveries")+core.QueryString(query), nil, opts)
 	if err != nil {
 		return nil, err
 	}

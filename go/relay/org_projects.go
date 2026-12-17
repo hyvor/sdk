@@ -17,9 +17,9 @@ type OrgProjectsResource struct {
 //
 // Creates a new project in the current organization and adds the authenticated user to it.
 //
-// POST /api/console/project
+// POST /api/console/projects
 func (r *OrgProjectsResource) Create(ctx context.Context, data CreateProjectInput, opts ...core.RequestOption) (*ProjectUser, error) {
-	raw, err := r.transport.Request(ctx, "POST", "/api/console/project", data, opts)
+	raw, err := r.transport.Request(ctx, "POST", "/api/console/projects", data, opts)
 	if err != nil {
 		return nil, err
 	}

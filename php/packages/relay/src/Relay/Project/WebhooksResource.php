@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Relay\Project;
 
 use Hyvor\Sdk\Exceptions\HyvorApiException;
+use Hyvor\Sdk\Http\QueryString;
 use Hyvor\Sdk\Relay\Dto\Webhook;
 use Hyvor\Sdk\Relay\Dto\WebhookDelivery;
 use Hyvor\Sdk\Relay\Project;
@@ -102,13 +103,17 @@ final class WebhooksResource
      *
      * GET /api/console/webhooks/deliveries
      *
+     * @param array{
+     *     webhook_id?: int|null,
+     * } $query
+     *
      * @return WebhookDelivery[]
      *
      * @throws HyvorApiException
      */
-    public function listDeliveries(?RequestOptions $options = null): array
+    public function listDeliveries(array $query = [], ?RequestOptions $options = null): array
     {
-        $result = $this->client->request('GET', $this->client->path('/api/console/webhooks/deliveries'), null, $options);
+        $result = $this->client->request('GET', $this->client->path('/api/console/webhooks/deliveries') . QueryString::build($query), null, $options);
 
         return $this->client->transport->denormalizeList($result, WebhookDelivery::class);
     }

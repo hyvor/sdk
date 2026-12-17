@@ -12,7 +12,6 @@ final class ProjectUserMini
         public readonly string $email,
         public readonly ?string $username,
         public readonly ?string $picture_url,
-        public readonly ?string $oidc_sub,
     ) {
     }
 }

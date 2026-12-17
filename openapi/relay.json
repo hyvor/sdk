@@ -105,135 +105,6 @@
                 }
             }
         },
-        "/api/console/api-keys": {
-            "get": {
-                "tags": [
-                    "method:list",
-                    "group:api_keys"
-                ],
-                "summary": "Get all API keys",
-                "description": "Returns all API keys of the project. The raw key is not returned; only its metadata is.",
-                "operationId": "get_api_console_app_api_console_apikeys_list",
-                "responses": {
-                    "200": {
-                        "description": "List of API keys",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/ApiKeyObject"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "method:create",
-                    "group:api_keys"
-                ],
-                "summary": "Create a new API key",
-                "description": "Creates a new API key for the project. The raw key is returned only once and must be stored securely.",
-                "operationId": "post_api_console_app_api_console_apikeys_create",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/CreateApiKeyInput"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Returns the created API key. The `key` property is the raw key, which is only returned once.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiKeyObject"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/console/api-keys/{id}": {
-            "delete": {
-                "tags": [
-                    "method:delete",
-                    "group:api_keys"
-                ],
-                "summary": "Delete an API key",
-                "description": "Permanently deletes an API key. Requests made with the deleted key will be rejected immediately.",
-                "operationId": "delete_api_console_app_api_console_apikeys_delete",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Returns an empty object on success.",
-                        "content": {
-                            "application/json": {
-                                "schema": {}
-                            }
-                        }
-                    }
-                }
-            },
-            "patch": {
-                "tags": [
-                    "method:update",
-                    "group:api_keys"
-                ],
-                "summary": "Update an API key",
-                "description": "Updates the name, scopes, enabled status, or allowed IPs of an API key.",
-                "operationId": "patch_api_console_app_api_console_apikeys_update",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateApiKeyInput"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Returns the updated API key object.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiKeyObject"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/console/domains": {
             "get": {
                 "tags": [
@@ -243,6 +114,35 @@
                 "summary": "Get all domains",
                 "description": "Returns all domains registered for the project.",
                 "operationId": "get_api_console_app_api_console_domains_list",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "List of domains",
@@ -362,16 +262,26 @@
                 "summary": "Get a domain by ID or name",
                 "description": "Returns a single domain identified by its ID or domain name.",
                 "operationId": "get_api_console_app_api_console_domains_get",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/DomainIdOrDomainInput"
-                            }
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "domain",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
                         }
                     }
-                },
+                ],
                 "responses": {
                     "200": {
                         "description": "Returns the domain object.",
@@ -386,28 +296,7 @@
                 }
             }
         },
-        "/api/console/project": {
-            "get": {
-                "tags": [
-                    "method:get",
-                    "group:project"
-                ],
-                "summary": "Get the current project",
-                "description": "Returns the project that the current API key or session belongs to.",
-                "operationId": "get_api_console_app_api_console_project_get",
-                "responses": {
-                    "200": {
-                        "description": "Returns the project object.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProjectObject"
-                                }
-                            }
-                        }
-                    }
-                }
-            },
+        "/api/console/projects": {
             "post": {
                 "tags": [
                     "method:create",
@@ -434,6 +323,29 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ProjectUserObject"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/console/project": {
+            "get": {
+                "tags": [
+                    "method:get",
+                    "group:project"
+                ],
+                "summary": "Get the current project",
+                "description": "Returns the project that the current API key or session belongs to.",
+                "operationId": "get_api_console_app_api_console_project_get",
+                "responses": {
+                    "200": {
+                        "description": "Returns the project object.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectObject"
                                 }
                             }
                         }
@@ -588,6 +500,90 @@
                 "summary": "Get all sends",
                 "description": "Returns a paginated list of emails sent from the project.",
                 "operationId": "get_api_console_app_api_console_sends_list",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "before_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "$ref": "#/components/schemas/SendRecipientStatus"
+                                },
+                                {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                        null
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "subject",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "date_from",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "date_to",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "List of sends",
@@ -805,6 +801,54 @@
                 "summary": "Get all suppressions",
                 "description": "Returns suppressed email addresses for the project.",
                 "operationId": "get_api_console_app_api_console_suppressions_list",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0
+                        }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "reason",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "$ref": "#/components/schemas/SuppressionReason"
+                                },
+                                {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                        null
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "List of suppressions",
@@ -991,6 +1035,17 @@
                 "summary": "Get webhook deliveries",
                 "description": "Returns delivery attempts for webhooks of the project.",
                 "operationId": "get_api_console_app_api_console_webhooks_listdeliveries",
+                "parameters": [
+                    {
+                        "name": "webhook_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "List of webhook deliveries",
@@ -1025,58 +1080,19 @@
                 },
                 "type": "object"
             },
-            "CreateApiKeyInput": {
-                "required": [
-                    "name",
-                    "scopes"
-                ],
+            "GetDomainsInput": {
                 "properties": {
-                    "name": {
+                    "limit": {
+                        "type": "integer",
+                        "default": 50
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "default": 0
+                    },
+                    "search": {
                         "type": "string",
-                        "maxLength": 255
-                    },
-                    "scopes": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "allowed_ips": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "default": []
-                    }
-                },
-                "type": "object"
-            },
-            "UpdateApiKeyInput": {
-                "required": [
-                    "name",
-                    "is_enabled",
-                    "scopes",
-                    "allowed_ips"
-                ],
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "maxLength": 255
-                    },
-                    "is_enabled": {
-                        "type": "boolean"
-                    },
-                    "scopes": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "allowed_ips": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                        "nullable": true
                     }
                 },
                 "type": "object"
@@ -1373,6 +1389,65 @@
                 },
                 "type": "object"
             },
+            "SendRecipientStatus": {
+                "type": "string",
+                "enum": [
+                    "queued",
+                    "accepted",
+                    "deferred",
+                    "bounced",
+                    "complained",
+                    "suppressed",
+                    "failed"
+                ]
+            },
+            "GetSendsInput": {
+                "properties": {
+                    "limit": {
+                        "type": "integer",
+                        "default": 50
+                    },
+                    "before_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "status": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/SendRecipientStatus"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
+                    },
+                    "from": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "to": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "subject": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "date_from": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "date_to": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "RetrySendInput": {
                 "properties": {
                     "send_after": {
@@ -1385,6 +1460,44 @@
                             "type": "integer"
                         },
                         "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "SuppressionReason": {
+                "type": "string",
+                "enum": [
+                    "bounce",
+                    "complaint"
+                ]
+            },
+            "GetSuppressionsInput": {
+                "properties": {
+                    "limit": {
+                        "type": "integer",
+                        "default": 50
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "default": 0
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "reason": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/SuppressionReason"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
                     }
                 },
                 "type": "object"
@@ -1435,45 +1548,9 @@
                 },
                 "type": "object"
             },
-            "ApiKeyObject": {
-                "required": [
-                    "id",
-                    "name",
-                    "scopes",
-                    "allowed_ips",
-                    "created_at",
-                    "is_enabled"
-                ],
+            "GetWebhookDeliveriesInput": {
                 "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "scopes": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "allowed_ips": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "key": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "created_at": {
-                        "type": "integer"
-                    },
-                    "is_enabled": {
-                        "type": "boolean"
-                    },
-                    "last_accessed_at": {
+                    "webhook_id": {
                         "type": "integer",
                         "nullable": true
                     }
@@ -1540,29 +1617,6 @@
                 },
                 "type": "object"
             },
-            "ProjectObject": {
-                "required": [
-                    "id",
-                    "created_at",
-                    "name",
-                    "send_type"
-                ],
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "created_at": {
-                        "type": "integer"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "send_type": {
-                        "$ref": "#/components/schemas/ProjectSendType"
-                    }
-                },
-                "type": "object"
-            },
             "ProjectUserMiniObject": {
                 "required": [
                     "id",
@@ -1586,10 +1640,29 @@
                     "picture_url": {
                         "type": "string",
                         "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "ProjectObject": {
+                "required": [
+                    "id",
+                    "created_at",
+                    "name",
+                    "send_type"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
                     },
-                    "oidc_sub": {
-                        "type": "string",
-                        "nullable": true
+                    "created_at": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "send_type": {
+                        "$ref": "#/components/schemas/ProjectSendType"
                     }
                 },
                 "type": "object"
@@ -1618,10 +1691,6 @@
                     "user": {
                         "$ref": "#/components/schemas/ProjectUserMiniObject"
                     },
-                    "oidc_sub": {
-                        "type": "string",
-                        "nullable": true
-                    },
                     "project": {
                         "$ref": "#/components/schemas/ProjectObject"
                     }
@@ -1634,18 +1703,6 @@
                     "to",
                     "cc",
                     "bcc"
-                ]
-            },
-            "SendRecipientStatus": {
-                "type": "string",
-                "enum": [
-                    "queued",
-                    "accepted",
-                    "deferred",
-                    "bounced",
-                    "complained",
-                    "suppressed",
-                    "failed"
                 ]
             },
             "SendRecipientObject": {
@@ -1689,12 +1746,21 @@
                     "failed"
                 ]
             },
+            "SendAttemptRecipientStatus": {
+                "type": "string",
+                "enum": [
+                    "accepted",
+                    "deferred",
+                    "bounced",
+                    "failed"
+                ]
+            },
             "SendAttemptRecipientObject": {
                 "required": [
                     "id",
                     "created_at",
                     "recipient_id",
-                    "recipient_status",
+                    "status",
                     "smtp_code",
                     "smtp_message",
                     "is_suppressed"
@@ -1709,8 +1775,8 @@
                     "recipient_id": {
                         "type": "integer"
                     },
-                    "recipient_status": {
-                        "$ref": "#/components/schemas/SendRecipientStatus"
+                    "status": {
+                        "$ref": "#/components/schemas/SendAttemptRecipientStatus"
                     },
                     "smtp_code": {
                         "type": "integer"
@@ -1767,9 +1833,7 @@
                     "smtp_conversations": {
                         "type": "object",
                         "default": [],
-                        "additionalProperties": {
-                            "nullable": true
-                        }
+                        "additionalProperties": {}
                     },
                     "duration_ms": {
                         "type": "integer"
@@ -1789,6 +1853,14 @@
                 "enum": [
                     "bounce",
                     "complaint"
+                ]
+            },
+            "BounceReason": {
+                "type": "string",
+                "enum": [
+                    "recipient",
+                    "infrastructure",
+                    "unknown"
                 ]
             },
             "SendFeedbackObject": {
@@ -1814,6 +1886,20 @@
                     },
                     "debug_incoming_email_id": {
                         "type": "integer"
+                    },
+                    "bounce_reason": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/BounceReason"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
                     }
                 },
                 "type": "object"
@@ -1858,6 +1944,10 @@
                     "send_after": {
                         "type": "integer"
                     },
+                    "ip_address": {
+                        "type": "string",
+                        "nullable": true
+                    },
                     "recipients": {
                         "type": "array",
                         "items": {
@@ -1899,7 +1989,20 @@
                     "headers": {
                         "type": "object",
                         "additionalProperties": {
-                            "type": "string"
+                            "oneOf": [
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                }
+                            ]
                         }
                     },
                     "raw": {
@@ -1986,6 +2089,7 @@
                 "type": "string",
                 "enum": [
                     "pending",
+                    "processing",
                     "delivered",
                     "failed"
                 ]
@@ -2053,8 +2157,8 @@
             "description": "method:list"
         },
         {
-            "name": "group:api_keys",
-            "description": "group:api_keys"
+            "name": "group:domains",
+            "description": "group:domains"
         },
         {
             "name": "method:create",
@@ -2065,14 +2169,6 @@
             "description": "method:delete"
         },
         {
-            "name": "method:update",
-            "description": "method:update"
-        },
-        {
-            "name": "group:domains",
-            "description": "group:domains"
-        },
-        {
             "name": "method:verify",
             "description": "method:verify"
         },
@@ -2081,16 +2177,20 @@
             "description": "method:get"
         },
         {
-            "name": "group:project",
-            "description": "group:project"
-        },
-        {
             "name": "group:projects",
             "description": "group:projects"
         },
         {
             "name": "org-endpoint",
             "description": "org-endpoint"
+        },
+        {
+            "name": "group:project",
+            "description": "group:project"
+        },
+        {
+            "name": "method:update",
+            "description": "method:update"
         },
         {
             "name": "group:project_users",

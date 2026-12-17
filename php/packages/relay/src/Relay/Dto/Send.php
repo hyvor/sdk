@@ -16,6 +16,7 @@ final class Send
         public readonly int $size_bytes,
         public readonly bool $queued,
         public readonly int $send_after,
+        public readonly ?string $ip_address,
         /** @var SendRecipient[] */
         public readonly array $recipients,
         /** @var SendAttempt[] */

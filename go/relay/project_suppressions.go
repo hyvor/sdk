@@ -19,8 +19,8 @@ type ProjectSuppressionsResource struct {
 // Returns suppressed email addresses for the project.
 //
 // GET /api/console/suppressions
-func (r *ProjectSuppressionsResource) List(ctx context.Context, opts ...core.RequestOption) ([]Suppression, error) {
-	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/suppressions"), nil, opts)
+func (r *ProjectSuppressionsResource) List(ctx context.Context, query SuppressionsListQuery, opts ...core.RequestOption) ([]Suppression, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/suppressions")+core.QueryString(query), nil, opts)
 	if err != nil {
 		return nil, err
 	}
