@@ -6,7 +6,6 @@ namespace Hyvor\Sdk\Tests\Relay;
 
 use Closure;
 use Hyvor\Sdk\Relay\Dto\AnalyticsStatsResponse;
-use Hyvor\Sdk\Relay\Dto\ApiKey;
 use Hyvor\Sdk\Relay\Dto\Domain;
 use Hyvor\Sdk\Relay\Dto\Project;
 use Hyvor\Sdk\Relay\Dto\ProjectUser;
@@ -77,15 +76,11 @@ final class EndpointsTest extends RelayTestCase
         return [
             'analytics.stats' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->analytics->stats(), 'GET', '/api/console/analytics/stats', 'none', AnalyticsStatsResponse::class],
             'analytics.sendsChart' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->analytics->sendsChart(), 'GET', '/api/console/analytics/sends/chart', 'none', 'raw'],
-            'api_keys.list' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->api_keys->list(), 'GET', '/api/console/api-keys', 'none', [ApiKey::class]],
-            'api_keys.create' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->api_keys->create(['name' => 'x', 'scopes' => []]), 'POST', '/api/console/api-keys', 'json', ApiKey::class],
-            'api_keys.delete' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->api_keys->delete(5), 'DELETE', '/api/console/api-keys/5', 'none', null],
-            'api_keys.update' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->api_keys->update(5, ['name' => 'x', 'is_enabled' => true, 'scopes' => [], 'allowed_ips' => []]), 'PATCH', '/api/console/api-keys/5', 'json', ApiKey::class],
             'domains.list' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->domains->list(), 'GET', '/api/console/domains', 'none', [Domain::class]],
             'domains.create' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->domains->create(['domain' => 'x']), 'POST', '/api/console/domains', 'json', Domain::class],
             'domains.delete' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->domains->delete([]), 'DELETE', '/api/console/domains', 'json', null],
             'domains.verify' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->domains->verify([]), 'POST', '/api/console/domains/verify', 'json', Domain::class],
-            'domains.get' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->domains->get([]), 'GET', '/api/console/domains/by', 'json', Domain::class],
+            'domains.get' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->domains->get(), 'GET', '/api/console/domains/by', 'none', Domain::class],
             'get' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->get(), 'GET', '/api/console/project', 'none', Project::class],
             'update' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->update(['name' => 'x']), 'PATCH', '/api/console/project', 'json', Project::class],
             'project_users.list' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->project_users->list(), 'GET', '/api/console/project-users', 'none', [ProjectUser::class]],
@@ -105,7 +100,7 @@ final class EndpointsTest extends RelayTestCase
             'webhooks.delete' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->webhooks->delete(5), 'DELETE', '/api/console/webhooks/5', 'none', null],
             'webhooks.update' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->webhooks->update(5, ['url' => 'x', 'description' => 'x', 'events' => []]), 'PATCH', '/api/console/webhooks/5', 'json', Webhook::class],
             'webhooks.listDeliveries' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->webhooks->listDeliveries(), 'GET', '/api/console/webhooks/deliveries', 'none', [WebhookDelivery::class]],
-            'org.projects.create' => [fn (RelayClient $c) => $c->org->projects->create(['name' => 'x', 'send_type' => 'transactional']), 'POST', '/api/console/project', 'json', ProjectUser::class, true],
+            'org.projects.create' => [fn (RelayClient $c) => $c->org->projects->create(['name' => 'x', 'send_type' => 'transactional']), 'POST', '/api/console/projects', 'json', ProjectUser::class, true],
         ];
     }
 }

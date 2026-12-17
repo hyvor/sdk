@@ -1,6 +1,6 @@
 import type { Domain, DomainCreateInput, DomainIdOrDomainInput } from '../Dto.js';
 import type { Project } from '../Project.js';
-import type { RequestOptions } from '@hyvor/sdk-core';
+import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
 
 /**
  * `client.project(apiKey).domains`
@@ -16,8 +16,8 @@ export class DomainsResource {
      *
      * GET /api/console/domains
      */
-    async list(options?: RequestOptions): Promise<Domain[]> {
-        const result = await this.client.request('GET', this.client.path('/api/console/domains'), null, options);
+    async list(query: { limit?: number; offset?: number; search?: string | null } = {}, options?: RequestOptions): Promise<Domain[]> {
+        const result = await this.client.request('GET', this.client.path('/api/console/domains') + buildQueryString(query), null, options);
 
         return this.client.transport.denormalizeList<Domain>(result);
     }
@@ -66,8 +66,8 @@ export class DomainsResource {
      *
      * GET /api/console/domains/by
      */
-    async get(data: DomainIdOrDomainInput, options?: RequestOptions): Promise<Domain> {
-        const result = await this.client.request('GET', this.client.path('/api/console/domains/by'), data, options);
+    async get(query: { id?: number | null; domain?: string | null } = {}, options?: RequestOptions): Promise<Domain> {
+        const result = await this.client.request('GET', this.client.path('/api/console/domains/by') + buildQueryString(query), null, options);
 
         return this.client.transport.denormalize<Domain>(result);
     }

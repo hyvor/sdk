@@ -20,7 +20,7 @@ describe('Project', () => {
         await client(http).org.projects.create({ name: 'My Project', send_type: ProjectSendType.TRANSACTIONAL });
 
         const request = http.requests[0];
-        expect(request.url).toBe(`${baseUrl()}/project`);
+        expect(request.url).toBe(`${baseUrl()}/projects`);
         expect(request.headers['X-Project-Id']).toBeUndefined();
     });
 

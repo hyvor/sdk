@@ -32,7 +32,7 @@ final class ProjectTest extends RelayTestCase
         $this->client($http)->org->projects->create(['name' => 'My Project', 'send_type' => 'transactional']);
 
         $request = $http->requests[0];
-        self::assertSame($this->baseUrl() . '/project', (string) $request->getUri());
+        self::assertSame($this->baseUrl() . '/projects', (string) $request->getUri());
         self::assertFalse($request->hasHeader('X-Project-Id'));
     }
 

@@ -31,7 +31,7 @@ func TestOrgEndpointsAreNotScopedToAProject(t *testing.T) {
 	}
 
 	request := http.LastRequest()
-	assertEqual(t, request.URL, "https://relay.hyvor.com/api/console/project")
+	assertEqual(t, request.URL, "https://relay.hyvor.com/api/console/projects")
 	assertEqual(t, request.Header.Get("X-Project-Id"), "")
 }
 

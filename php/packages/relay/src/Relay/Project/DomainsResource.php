@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Relay\Project;
 
 use Hyvor\Sdk\Exceptions\HyvorApiException;
+use Hyvor\Sdk\Http\QueryString;
 use Hyvor\Sdk\Relay\Dto\Domain;
 use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
@@ -25,13 +26,19 @@ final class DomainsResource
      *
      * GET /api/console/domains
      *
+     * @param array{
+     *     limit?: int,
+     *     offset?: int,
+     *     search?: string|null,
+     * } $query
+     *
      * @return Domain[]
      *
      * @throws HyvorApiException
      */
-    public function list(?RequestOptions $options = null): array
+    public function list(array $query = [], ?RequestOptions $options = null): array
     {
-        $result = $this->client->request('GET', $this->client->path('/api/console/domains'), null, $options);
+        $result = $this->client->request('GET', $this->client->path('/api/console/domains') . QueryString::build($query), null, $options);
 
         return $this->client->transport->denormalizeList($result, Domain::class);
     }
@@ -108,13 +115,13 @@ final class DomainsResource
      * @param array{
      *     id?: int|null,
      *     domain?: string|null,
-     * } $data
+     * } $query
      *
      * @throws HyvorApiException
      */
-    public function get(array $data, ?RequestOptions $options = null): Domain
+    public function get(array $query = [], ?RequestOptions $options = null): Domain
     {
-        $result = $this->client->request('GET', $this->client->path('/api/console/domains/by'), $data, $options);
+        $result = $this->client->request('GET', $this->client->path('/api/console/domains/by') . QueryString::build($query), null, $options);
 
         return $this->client->transport->denormalize($result, Domain::class);
     }

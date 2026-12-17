@@ -6,17 +6,6 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
-type APIKey struct {
-	ID             int      `json:"id"`
-	Name           string   `json:"name"`
-	Scopes         []string `json:"scopes"`
-	AllowedIPs     []string `json:"allowed_ips"`
-	Key            *string  `json:"key"`
-	CreatedAt      int      `json:"created_at"`
-	IsEnabled      bool     `json:"is_enabled"`
-	LastAccessedAt *int     `json:"last_accessed_at"`
-}
-
 type AnalyticsStatsInput struct {
 	Period *AnalyticsStatsInputPeriod `json:"period,omitempty"`
 }
@@ -47,11 +36,13 @@ type AnalyticsStatsResponse struct {
 	ComplaintRate float64 `json:"complaint_rate"`
 }
 
-type CreateAPIKeyInput struct {
-	Name       string   `json:"name"`
-	Scopes     []string `json:"scopes"`
-	AllowedIPs []string `json:"allowed_ips,omitzero"`
-}
+type BounceReason string
+
+const (
+	BounceReasonRecipient      BounceReason = "recipient"
+	BounceReasonInfrastructure BounceReason = "infrastructure"
+	BounceReasonUnknown        BounceReason = "unknown"
+)
 
 type CreateProjectInput struct {
 	Name     string          `json:"name"`
@@ -103,6 +94,45 @@ const (
 	DomainStatusSuspended DomainStatus = "suspended"
 )
 
+type DomainsGetQuery struct {
+	ID     *int    `json:"id,omitempty"`
+	Domain *string `json:"domain,omitempty"`
+}
+
+type DomainsListQuery struct {
+	Limit  *int    `json:"limit,omitempty"`
+	Offset *int    `json:"offset,omitempty"`
+	Search *string `json:"search,omitempty"`
+}
+
+type GetDomainsInput struct {
+	Limit  *int    `json:"limit,omitempty"`
+	Offset *int    `json:"offset,omitempty"`
+	Search *string `json:"search,omitempty"`
+}
+
+type GetSendsInput struct {
+	Limit    *int                 `json:"limit,omitempty"`
+	BeforeID *int                 `json:"before_id,omitempty"`
+	Status   *SendRecipientStatus `json:"status,omitempty"`
+	From     *string              `json:"from,omitempty"`
+	To       *string              `json:"to,omitempty"`
+	Subject  *string              `json:"subject,omitempty"`
+	DateFrom *string              `json:"date_from,omitempty"`
+	DateTo   *string              `json:"date_to,omitempty"`
+}
+
+type GetSuppressionsInput struct {
+	Limit  *int               `json:"limit,omitempty"`
+	Offset *int               `json:"offset,omitempty"`
+	Email  *string            `json:"email,omitempty"`
+	Reason *SuppressionReason `json:"reason,omitempty"`
+}
+
+type GetWebhookDeliveriesInput struct {
+	WebhookID *int `json:"webhook_id,omitempty"`
+}
+
 type Project struct {
 	ID        int             `json:"id"`
 	CreatedAt int             `json:"created_at"`
@@ -122,7 +152,6 @@ type ProjectUser struct {
 	CreatedAt int             `json:"created_at"`
 	Scopes    []string        `json:"scopes"`
 	User      ProjectUserMini `json:"user"`
-	OidcSub   *string         `json:"oidc_sub"`
 	Project   Project         `json:"project"`
 }
 
@@ -132,7 +161,6 @@ type ProjectUserMini struct {
 	Email      string  `json:"email"`
 	Username   *string `json:"username"`
 	PictureURL *string `json:"picture_url"`
-	OidcSub    *string `json:"oidc_sub"`
 }
 
 type RetrySendInput struct {
@@ -150,6 +178,7 @@ type Send struct {
 	SizeBytes   int             `json:"size_bytes"`
 	Queued      bool            `json:"queued"`
 	SendAfter   int             `json:"send_after"`
+	IPAddress   *string         `json:"ip_address"`
 	Recipients  []SendRecipient `json:"recipients"`
 	Attempts    []SendAttempt   `json:"attempts"`
 	Feedback    []SendFeedback  `json:"feedback"`
@@ -169,15 +198,24 @@ type SendAttempt struct {
 }
 
 type SendAttemptRecipient struct {
-	ID               int                 `json:"id"`
-	CreatedAt        int                 `json:"created_at"`
-	RecipientID      int                 `json:"recipient_id"`
-	RecipientStatus  SendRecipientStatus `json:"recipient_status"`
-	SMTPCode         int                 `json:"smtp_code"`
-	SMTPEnhancedCode *string             `json:"smtp_enhanced_code"`
-	SMTPMessage      string              `json:"smtp_message"`
-	IsSuppressed     bool                `json:"is_suppressed"`
+	ID               int                        `json:"id"`
+	CreatedAt        int                        `json:"created_at"`
+	RecipientID      int                        `json:"recipient_id"`
+	Status           SendAttemptRecipientStatus `json:"status"`
+	SMTPCode         int                        `json:"smtp_code"`
+	SMTPEnhancedCode *string                    `json:"smtp_enhanced_code"`
+	SMTPMessage      string                     `json:"smtp_message"`
+	IsSuppressed     bool                       `json:"is_suppressed"`
 }
+
+type SendAttemptRecipientStatus string
+
+const (
+	SendAttemptRecipientStatusAccepted SendAttemptRecipientStatus = "accepted"
+	SendAttemptRecipientStatusDeferred SendAttemptRecipientStatus = "deferred"
+	SendAttemptRecipientStatusBounced  SendAttemptRecipientStatus = "bounced"
+	SendAttemptRecipientStatusFailed   SendAttemptRecipientStatus = "failed"
+)
 
 type SendAttemptStatus string
 
@@ -190,10 +228,10 @@ const (
 )
 
 type SendContent struct {
-	BodyHTML *string          `json:"body_html"`
-	BodyText *string          `json:"body_text"`
-	Headers  core.Map[string] `json:"headers"`
-	Raw      string           `json:"raw"`
+	BodyHTML *string                     `json:"body_html"`
+	BodyText *string                     `json:"body_text"`
+	Headers  core.Map[core.List[string]] `json:"headers"`
+	Raw      string                      `json:"raw"`
 }
 
 type SendEmailInput struct {
@@ -214,6 +252,7 @@ type SendFeedback struct {
 	Type                 SendFeedbackType `json:"type"`
 	RecipientID          int              `json:"recipient_id"`
 	DebugIncomingEmailID int              `json:"debug_incoming_email_id"`
+	BounceReason         *BounceReason    `json:"bounce_reason"`
 }
 
 type SendFeedbackType string
@@ -252,6 +291,17 @@ const (
 	SendRecipientTypeBcc SendRecipientType = "bcc"
 )
 
+type SendsListQuery struct {
+	Limit    *int                 `json:"limit,omitempty"`
+	BeforeID *int                 `json:"before_id,omitempty"`
+	Status   *SendRecipientStatus `json:"status,omitempty"`
+	From     *string              `json:"from,omitempty"`
+	To       *string              `json:"to,omitempty"`
+	Subject  *string              `json:"subject,omitempty"`
+	DateFrom *string              `json:"date_from,omitempty"`
+	DateTo   *string              `json:"date_to,omitempty"`
+}
+
 type SendsRetryResponse struct {
 	RetriedRecipients int  `json:"retried_recipients"`
 	Send              Send `json:"send"`
@@ -270,11 +320,18 @@ type Suppression struct {
 	Description *string `json:"description"`
 }
 
-type UpdateAPIKeyInput struct {
-	Name       string   `json:"name"`
-	IsEnabled  bool     `json:"is_enabled"`
-	Scopes     []string `json:"scopes"`
-	AllowedIPs []string `json:"allowed_ips"`
+type SuppressionReason string
+
+const (
+	SuppressionReasonBounce    SuppressionReason = "bounce"
+	SuppressionReasonComplaint SuppressionReason = "complaint"
+)
+
+type SuppressionsListQuery struct {
+	Limit  *int               `json:"limit,omitempty"`
+	Offset *int               `json:"offset,omitempty"`
+	Email  *string            `json:"email,omitempty"`
+	Reason *SuppressionReason `json:"reason,omitempty"`
 }
 
 type UpdateProjectInput struct {
@@ -310,9 +367,10 @@ type WebhookDelivery struct {
 type WebhookDeliveryStatus string
 
 const (
-	WebhookDeliveryStatusPending   WebhookDeliveryStatus = "pending"
-	WebhookDeliveryStatusDelivered WebhookDeliveryStatus = "delivered"
-	WebhookDeliveryStatusFailed    WebhookDeliveryStatus = "failed"
+	WebhookDeliveryStatusPending    WebhookDeliveryStatus = "pending"
+	WebhookDeliveryStatusProcessing WebhookDeliveryStatus = "processing"
+	WebhookDeliveryStatusDelivered  WebhookDeliveryStatus = "delivered"
+	WebhookDeliveryStatusFailed     WebhookDeliveryStatus = "failed"
 )
 
 type WebhooksEventEnum string
@@ -330,3 +388,7 @@ const (
 	WebhooksEventEnumDomainStatusChanged     WebhooksEventEnum = "domain.status.changed"
 	WebhooksEventEnumDomainDeleted           WebhooksEventEnum = "domain.deleted"
 )
+
+type WebhooksListDeliveriesQuery struct {
+	WebhookID *int `json:"webhook_id,omitempty"`
+}

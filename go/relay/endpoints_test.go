@@ -30,13 +30,7 @@ func TestEndpoints(t *testing.T) {
 			return resource(c).Analytics.Stats(ctx, relay.AnalyticsStatsQuery{})
 		}, "GET", "/api/console/analytics/stats", "none", "object", false},
 		{"Analytics.SendsChart", func(c *relay.Client) (any, error) { return resource(c).Analytics.SendsChart(ctx) }, "GET", "/api/console/analytics/sends/chart", "none", "raw", false},
-		{"APIKeys.List", func(c *relay.Client) (any, error) { return resource(c).APIKeys.List(ctx) }, "GET", "/api/console/api-keys", "none", "list", false},
-		{"APIKeys.Create", func(c *relay.Client) (any, error) { return resource(c).APIKeys.Create(ctx, relay.CreateAPIKeyInput{}) }, "POST", "/api/console/api-keys", "json", "object", false},
-		{"APIKeys.Delete", func(c *relay.Client) (any, error) { return nil, resource(c).APIKeys.Delete(ctx, 5) }, "DELETE", "/api/console/api-keys/5", "none", "", false},
-		{"APIKeys.Update", func(c *relay.Client) (any, error) {
-			return resource(c).APIKeys.Update(ctx, 5, relay.UpdateAPIKeyInput{})
-		}, "PATCH", "/api/console/api-keys/5", "json", "object", false},
-		{"Domains.List", func(c *relay.Client) (any, error) { return resource(c).Domains.List(ctx) }, "GET", "/api/console/domains", "none", "list", false},
+		{"Domains.List", func(c *relay.Client) (any, error) { return resource(c).Domains.List(ctx, relay.DomainsListQuery{}) }, "GET", "/api/console/domains", "none", "list", false},
 		{"Domains.Create", func(c *relay.Client) (any, error) { return resource(c).Domains.Create(ctx, relay.DomainCreateInput{}) }, "POST", "/api/console/domains", "json", "object", false},
 		{"Domains.Delete", func(c *relay.Client) (any, error) {
 			return nil, resource(c).Domains.Delete(ctx, relay.DomainIDOrDomainInput{})
@@ -44,7 +38,7 @@ func TestEndpoints(t *testing.T) {
 		{"Domains.Verify", func(c *relay.Client) (any, error) {
 			return resource(c).Domains.Verify(ctx, relay.DomainIDOrDomainInput{})
 		}, "POST", "/api/console/domains/verify", "json", "object", false},
-		{"Domains.Get", func(c *relay.Client) (any, error) { return resource(c).Domains.Get(ctx, relay.DomainIDOrDomainInput{}) }, "GET", "/api/console/domains/by", "json", "object", false},
+		{"Domains.Get", func(c *relay.Client) (any, error) { return resource(c).Domains.Get(ctx, relay.DomainsGetQuery{}) }, "GET", "/api/console/domains/by", "none", "object", false},
 		{"Get", func(c *relay.Client) (any, error) { return resource(c).Get(ctx) }, "GET", "/api/console/project", "none", "object", false},
 		{"Update", func(c *relay.Client) (any, error) { return resource(c).Update(ctx, relay.UpdateProjectInput{}) }, "PATCH", "/api/console/project", "json", "object", false},
 		{"ProjectUsers.List", func(c *relay.Client) (any, error) { return resource(c).ProjectUsers.List(ctx) }, "GET", "/api/console/project-users", "none", "list", false},
@@ -53,13 +47,15 @@ func TestEndpoints(t *testing.T) {
 		}, "POST", "/api/console/project-users", "json", "object", false},
 		{"ProjectUsers.DeleteAll", func(c *relay.Client) (any, error) { return nil, resource(c).ProjectUsers.DeleteAll(ctx) }, "DELETE", "/api/console/project-users", "none", "", false},
 		{"ProjectUsers.Delete", func(c *relay.Client) (any, error) { return nil, resource(c).ProjectUsers.Delete(ctx, 5) }, "DELETE", "/api/console/project-users/5", "none", "", false},
-		{"Sends.List", func(c *relay.Client) (any, error) { return resource(c).Sends.List(ctx) }, "GET", "/api/console/sends", "none", "list", false},
+		{"Sends.List", func(c *relay.Client) (any, error) { return resource(c).Sends.List(ctx, relay.SendsListQuery{}) }, "GET", "/api/console/sends", "none", "list", false},
 		{"Sends.Send", func(c *relay.Client) (any, error) { return resource(c).Sends.Send(ctx, relay.SendEmailInput{}) }, "POST", "/api/console/sends", "json", "object", false},
 		{"Sends.Get", func(c *relay.Client) (any, error) { return resource(c).Sends.Get(ctx, 5) }, "GET", "/api/console/sends/5", "none", "object", false},
 		{"Sends.Retry", func(c *relay.Client) (any, error) { return resource(c).Sends.Retry(ctx, 5, relay.RetrySendInput{}) }, "POST", "/api/console/sends/5/retry", "json", "object", false},
 		{"Sends.GetByUUID", func(c *relay.Client) (any, error) { return resource(c).Sends.GetByUUID(ctx, "a b") }, "GET", "/api/console/sends/uuid/a%20b", "none", "object", false},
 		{"Sends.GetContent", func(c *relay.Client) (any, error) { return resource(c).Sends.GetContent(ctx, "a b") }, "GET", "/api/console/sends/uuid/a%20b/content", "none", "object", false},
-		{"Suppressions.List", func(c *relay.Client) (any, error) { return resource(c).Suppressions.List(ctx) }, "GET", "/api/console/suppressions", "none", "list", false},
+		{"Suppressions.List", func(c *relay.Client) (any, error) {
+			return resource(c).Suppressions.List(ctx, relay.SuppressionsListQuery{})
+		}, "GET", "/api/console/suppressions", "none", "list", false},
 		{"Suppressions.Delete", func(c *relay.Client) (any, error) { return nil, resource(c).Suppressions.Delete(ctx, 5) }, "DELETE", "/api/console/suppressions/5", "none", "", false},
 		{"Webhooks.List", func(c *relay.Client) (any, error) { return resource(c).Webhooks.List(ctx) }, "GET", "/api/console/webhooks", "none", "list", false},
 		{"Webhooks.Create", func(c *relay.Client) (any, error) {
@@ -69,8 +65,10 @@ func TestEndpoints(t *testing.T) {
 		{"Webhooks.Update", func(c *relay.Client) (any, error) {
 			return resource(c).Webhooks.Update(ctx, 5, relay.UpdateWebhookInput{})
 		}, "PATCH", "/api/console/webhooks/5", "json", "object", false},
-		{"Webhooks.ListDeliveries", func(c *relay.Client) (any, error) { return resource(c).Webhooks.ListDeliveries(ctx) }, "GET", "/api/console/webhooks/deliveries", "none", "list", false},
-		{"Org.Projects.Create", func(c *relay.Client) (any, error) { return c.Org.Projects.Create(ctx, relay.CreateProjectInput{}) }, "POST", "/api/console/project", "json", "object", true},
+		{"Webhooks.ListDeliveries", func(c *relay.Client) (any, error) {
+			return resource(c).Webhooks.ListDeliveries(ctx, relay.WebhooksListDeliveriesQuery{})
+		}, "GET", "/api/console/webhooks/deliveries", "none", "list", false},
+		{"Org.Projects.Create", func(c *relay.Client) (any, error) { return c.Org.Projects.Create(ctx, relay.CreateProjectInput{}) }, "POST", "/api/console/projects", "json", "object", true},
 	}
 
 	for _, c := range cases {

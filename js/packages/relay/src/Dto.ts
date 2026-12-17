@@ -4,15 +4,10 @@ export interface AnalyticsStatsResponse {
     complaint_rate: number;
 }
 
-export interface ApiKey {
-    id: number;
-    name: string;
-    scopes: string[];
-    allowed_ips: string[];
-    key: string | null;
-    created_at: number;
-    is_enabled: boolean;
-    last_accessed_at: number | null;
+export enum BounceReason {
+    RECIPIENT = 'recipient',
+    INFRASTRUCTURE = 'infrastructure',
+    UNKNOWN = 'unknown',
 }
 
 export interface Domain {
@@ -54,7 +49,6 @@ export interface ProjectUserMini {
     email: string;
     username: string | null;
     picture_url: string | null;
-    oidc_sub: string | null;
 }
 
 export interface ProjectUser {
@@ -62,7 +56,6 @@ export interface ProjectUser {
     created_at: number;
     scopes: string[];
     user: ProjectUserMini;
-    oidc_sub: string | null;
     project: Project;
 }
 
@@ -74,7 +67,7 @@ export interface SendAttempt {
     domain: string;
     resolved_mx_hosts: string[];
     responded_mx_host: string | null;
-    smtp_conversations: Record<string, Record<string, unknown> | null>;
+    smtp_conversations: Record<string, Record<string, unknown>>;
     duration_ms: number;
     recipients: SendAttemptRecipient[];
 }
@@ -83,11 +76,18 @@ export interface SendAttemptRecipient {
     id: number;
     created_at: number;
     recipient_id: number;
-    recipient_status: SendRecipientStatus;
+    status: SendAttemptRecipientStatus;
     smtp_code: number;
     smtp_enhanced_code: string | null;
     smtp_message: string;
     is_suppressed: boolean;
+}
+
+export enum SendAttemptRecipientStatus {
+    ACCEPTED = 'accepted',
+    DEFERRED = 'deferred',
+    BOUNCED = 'bounced',
+    FAILED = 'failed',
 }
 
 export enum SendAttemptStatus {
@@ -101,7 +101,7 @@ export enum SendAttemptStatus {
 export interface SendContent {
     body_html: string | null;
     body_text: string | null;
-    headers: Record<string, string>;
+    headers: Record<string, string[] | Record<string, string>>;
     raw: string;
 }
 
@@ -111,6 +111,7 @@ export interface SendFeedback {
     type: SendFeedbackType;
     recipient_id: number;
     debug_incoming_email_id: number;
+    bounce_reason: BounceReason | null;
 }
 
 export enum SendFeedbackType {
@@ -128,6 +129,7 @@ export interface Send {
     size_bytes: number;
     queued: boolean;
     send_after: number;
+    ip_address: string | null;
     recipients: SendRecipient[];
     attempts: SendAttempt[];
     feedback: SendFeedback[];
@@ -176,6 +178,11 @@ export interface Suppression {
     description: string | null;
 }
 
+export enum SuppressionReason {
+    BOUNCE = 'bounce',
+    COMPLAINT = 'complaint',
+}
+
 export interface WebhookDelivery {
     id: number;
     created_at: number;
@@ -190,6 +197,7 @@ export interface WebhookDelivery {
 
 export enum WebhookDeliveryStatus {
     PENDING = 'pending',
+    PROCESSING = 'processing',
     DELIVERED = 'delivered',
     FAILED = 'failed',
 }
@@ -220,12 +228,6 @@ export interface AnalyticsStatsInput {
     period?: string;
 }
 
-export interface CreateApiKeyInput {
-    name: string;
-    scopes: string[];
-    allowed_ips?: string[];
-}
-
 export interface CreateProjectInput {
     name: string;
     send_type: ProjectSendType;
@@ -253,6 +255,34 @@ export interface DomainIdOrDomainInput {
     domain?: string | null;
 }
 
+export interface GetDomainsInput {
+    limit?: number;
+    offset?: number;
+    search?: string | null;
+}
+
+export interface GetSendsInput {
+    limit?: number;
+    before_id?: number | null;
+    status?: SendRecipientStatus | null;
+    from?: string | null;
+    to?: string | null;
+    subject?: string | null;
+    date_from?: string | null;
+    date_to?: string | null;
+}
+
+export interface GetSuppressionsInput {
+    limit?: number;
+    offset?: number;
+    email?: string | null;
+    reason?: SuppressionReason | null;
+}
+
+export interface GetWebhookDeliveriesInput {
+    webhook_id?: number | null;
+}
+
 export interface RetrySendInput {
     send_after?: number | null;
     recipient_ids?: number[] | null;
@@ -268,13 +298,6 @@ export interface SendEmailInput {
     body_text?: string | null;
     headers?: Record<string, string>;
     attachments?: (Record<string, string | null>)[];
-}
-
-export interface UpdateApiKeyInput {
-    name: string;
-    is_enabled: boolean;
-    scopes: string[];
-    allowed_ips: string[];
 }
 
 export interface UpdateProjectInput {

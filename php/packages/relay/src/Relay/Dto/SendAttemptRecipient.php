@@ -10,7 +10,7 @@ final class SendAttemptRecipient
         public readonly int $id,
         public readonly int $created_at,
         public readonly int $recipient_id,
-        public readonly SendRecipientStatus $recipient_status,
+        public readonly SendAttemptRecipientStatus $status,
         public readonly int $smtp_code,
         public readonly ?string $smtp_enhanced_code,
         public readonly string $smtp_message,

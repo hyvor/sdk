@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Relay\Project;
 
 use Hyvor\Sdk\Exceptions\HyvorApiException;
+use Hyvor\Sdk\Http\QueryString;
 use Hyvor\Sdk\Relay\Dto\Send;
 use Hyvor\Sdk\Relay\Dto\SendContent;
 use Hyvor\Sdk\Relay\Dto\SendsRetryResponse;
@@ -28,13 +29,24 @@ final class SendsResource
      *
      * GET /api/console/sends
      *
+     * @param array{
+     *     limit?: int,
+     *     before_id?: int|null,
+     *     status?: 'queued'|'accepted'|'deferred'|'bounced'|'complained'|'suppressed'|'failed'|null,
+     *     from?: string|null,
+     *     to?: string|null,
+     *     subject?: string|null,
+     *     date_from?: string|null,
+     *     date_to?: string|null,
+     * } $query
+     *
      * @return Send[]
      *
      * @throws HyvorApiException
      */
-    public function list(?RequestOptions $options = null): array
+    public function list(array $query = [], ?RequestOptions $options = null): array
     {
-        $result = $this->client->request('GET', $this->client->path('/api/console/sends'), null, $options);
+        $result = $this->client->request('GET', $this->client->path('/api/console/sends') . QueryString::build($query), null, $options);
 
         return $this->client->transport->denormalizeList($result, Send::class);
     }
