@@ -1,6 +1,6 @@
-import type { Suppression, SuppressionReason } from '../Dto.js';
+import type { Suppression } from '../Dto.js';
 import type { Project } from '../Project.js';
-import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
+import type { RequestOptions } from '@hyvor/sdk-core';
 
 /**
  * `client.project(apiKey).suppressions`
@@ -16,8 +16,8 @@ export class SuppressionsResource {
      *
      * GET /api/console/suppressions
      */
-    async list(query: { limit?: number; offset?: number; email?: string | null; reason?: SuppressionReason | null } = {}, options?: RequestOptions): Promise<Suppression[]> {
-        const result = await this.client.request('GET', this.client.path('/api/console/suppressions') + buildQueryString(query), null, options);
+    async list(options?: RequestOptions): Promise<Suppression[]> {
+        const result = await this.client.request('GET', this.client.path('/api/console/suppressions'), null, options);
 
         return this.client.transport.denormalizeList<Suppression>(result);
     }

@@ -6,6 +6,17 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
+type APIKey struct {
+	ID             int      `json:"id"`
+	Name           string   `json:"name"`
+	Scopes         []string `json:"scopes"`
+	AllowedIPs     []string `json:"allowed_ips"`
+	Key            *string  `json:"key"`
+	CreatedAt      int      `json:"created_at"`
+	IsEnabled      bool     `json:"is_enabled"`
+	LastAccessedAt *int     `json:"last_accessed_at"`
+}
+
 type AnalyticsStatsInput struct {
 	Period *AnalyticsStatsInputPeriod `json:"period,omitempty"`
 }
@@ -43,6 +54,12 @@ const (
 	BounceReasonInfrastructure BounceReason = "infrastructure"
 	BounceReasonUnknown        BounceReason = "unknown"
 )
+
+type CreateAPIKeyInput struct {
+	Name       string   `json:"name"`
+	Scopes     []string `json:"scopes"`
+	AllowedIPs []string `json:"allowed_ips,omitzero"`
+}
 
 type CreateProjectInput struct {
 	Name     string          `json:"name"`
@@ -93,45 +110,6 @@ const (
 	DomainStatusWarning   DomainStatus = "warning"
 	DomainStatusSuspended DomainStatus = "suspended"
 )
-
-type DomainsGetQuery struct {
-	ID     *int    `json:"id,omitempty"`
-	Domain *string `json:"domain,omitempty"`
-}
-
-type DomainsListQuery struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
-}
-
-type GetDomainsInput struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
-}
-
-type GetSendsInput struct {
-	Limit    *int                 `json:"limit,omitempty"`
-	BeforeID *int                 `json:"before_id,omitempty"`
-	Status   *SendRecipientStatus `json:"status,omitempty"`
-	From     *string              `json:"from,omitempty"`
-	To       *string              `json:"to,omitempty"`
-	Subject  *string              `json:"subject,omitempty"`
-	DateFrom *string              `json:"date_from,omitempty"`
-	DateTo   *string              `json:"date_to,omitempty"`
-}
-
-type GetSuppressionsInput struct {
-	Limit  *int               `json:"limit,omitempty"`
-	Offset *int               `json:"offset,omitempty"`
-	Email  *string            `json:"email,omitempty"`
-	Reason *SuppressionReason `json:"reason,omitempty"`
-}
-
-type GetWebhookDeliveriesInput struct {
-	WebhookID *int `json:"webhook_id,omitempty"`
-}
 
 type Project struct {
 	ID        int             `json:"id"`
@@ -228,10 +206,10 @@ const (
 )
 
 type SendContent struct {
-	BodyHTML *string                     `json:"body_html"`
-	BodyText *string                     `json:"body_text"`
-	Headers  core.Map[core.List[string]] `json:"headers"`
-	Raw      string                      `json:"raw"`
+	BodyHTML *string          `json:"body_html"`
+	BodyText *string          `json:"body_text"`
+	Headers  core.Map[string] `json:"headers"`
+	Raw      string           `json:"raw"`
 }
 
 type SendEmailInput struct {
@@ -291,17 +269,6 @@ const (
 	SendRecipientTypeBcc SendRecipientType = "bcc"
 )
 
-type SendsListQuery struct {
-	Limit    *int                 `json:"limit,omitempty"`
-	BeforeID *int                 `json:"before_id,omitempty"`
-	Status   *SendRecipientStatus `json:"status,omitempty"`
-	From     *string              `json:"from,omitempty"`
-	To       *string              `json:"to,omitempty"`
-	Subject  *string              `json:"subject,omitempty"`
-	DateFrom *string              `json:"date_from,omitempty"`
-	DateTo   *string              `json:"date_to,omitempty"`
-}
-
 type SendsRetryResponse struct {
 	RetriedRecipients int  `json:"retried_recipients"`
 	Send              Send `json:"send"`
@@ -320,18 +287,11 @@ type Suppression struct {
 	Description *string `json:"description"`
 }
 
-type SuppressionReason string
-
-const (
-	SuppressionReasonBounce    SuppressionReason = "bounce"
-	SuppressionReasonComplaint SuppressionReason = "complaint"
-)
-
-type SuppressionsListQuery struct {
-	Limit  *int               `json:"limit,omitempty"`
-	Offset *int               `json:"offset,omitempty"`
-	Email  *string            `json:"email,omitempty"`
-	Reason *SuppressionReason `json:"reason,omitempty"`
+type UpdateAPIKeyInput struct {
+	Name       string   `json:"name"`
+	IsEnabled  bool     `json:"is_enabled"`
+	Scopes     []string `json:"scopes"`
+	AllowedIPs []string `json:"allowed_ips"`
 }
 
 type UpdateProjectInput struct {
@@ -388,7 +348,3 @@ const (
 	WebhooksEventEnumDomainStatusChanged     WebhooksEventEnum = "domain.status.changed"
 	WebhooksEventEnumDomainDeleted           WebhooksEventEnum = "domain.deleted"
 )
-
-type WebhooksListDeliveriesQuery struct {
-	WebhookID *int `json:"webhook_id,omitempty"`
-}

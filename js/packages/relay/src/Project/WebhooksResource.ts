@@ -1,6 +1,6 @@
 import type { CreateWebhookInput, UpdateWebhookInput, Webhook, WebhookDelivery } from '../Dto.js';
 import type { Project } from '../Project.js';
-import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
+import type { RequestOptions } from '@hyvor/sdk-core';
 
 /**
  * `client.project(apiKey).webhooks`
@@ -66,8 +66,8 @@ export class WebhooksResource {
      *
      * GET /api/console/webhooks/deliveries
      */
-    async listDeliveries(query: { webhook_id?: number | null } = {}, options?: RequestOptions): Promise<WebhookDelivery[]> {
-        const result = await this.client.request('GET', this.client.path('/api/console/webhooks/deliveries') + buildQueryString(query), null, options);
+    async listDeliveries(options?: RequestOptions): Promise<WebhookDelivery[]> {
+        const result = await this.client.request('GET', this.client.path('/api/console/webhooks/deliveries'), null, options);
 
         return this.client.transport.denormalizeList<WebhookDelivery>(result);
     }

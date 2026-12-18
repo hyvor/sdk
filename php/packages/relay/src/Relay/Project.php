@@ -8,6 +8,7 @@ use Hyvor\Sdk\Exceptions\HyvorApiException;
 use Hyvor\Sdk\Http\Transport;
 use Hyvor\Sdk\Relay\Dto\Project as DtoProject;
 use Hyvor\Sdk\Relay\Project\AnalyticsResource;
+use Hyvor\Sdk\Relay\Project\ApiKeysResource;
 use Hyvor\Sdk\Relay\Project\DomainsResource;
 use Hyvor\Sdk\Relay\Project\ProjectUsersResource;
 use Hyvor\Sdk\Relay\Project\SendsResource;
@@ -26,6 +27,7 @@ use Hyvor\Sdk\RequestOptions;
 final class Project
 {
     public readonly AnalyticsResource $analytics;
+    public readonly ApiKeysResource $api_keys;
     public readonly DomainsResource $domains;
     public readonly ProjectUsersResource $project_users;
     public readonly SendsResource $sends;
@@ -42,6 +44,7 @@ final class Project
         private readonly array $headers = [],
     ) {
         $this->analytics = new AnalyticsResource($this);
+        $this->api_keys = new ApiKeysResource($this);
         $this->domains = new DomainsResource($this);
         $this->project_users = new ProjectUsersResource($this);
         $this->sends = new SendsResource($this);

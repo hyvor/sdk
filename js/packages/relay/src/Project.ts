@@ -1,5 +1,6 @@
 import type { Project as Project2, UpdateProjectInput } from './Dto.js';
 import { AnalyticsResource } from './Project/AnalyticsResource.js';
+import { ApiKeysResource } from './Project/ApiKeysResource.js';
 import { DomainsResource } from './Project/DomainsResource.js';
 import { ProjectUsersResource } from './Project/ProjectUsersResource.js';
 import { SendsResource } from './Project/SendsResource.js';
@@ -17,6 +18,7 @@ import type { RequestOptions, Transport } from '@hyvor/sdk-core';
  */
 export class Project {
     readonly analytics: AnalyticsResource;
+    readonly apiKeys: ApiKeysResource;
     readonly domains: DomainsResource;
     readonly projectUsers: ProjectUsersResource;
     readonly sends: SendsResource;
@@ -29,6 +31,7 @@ export class Project {
         private readonly headers: Record<string, string> = {},
     ) {
         this.analytics = new AnalyticsResource(this);
+        this.apiKeys = new ApiKeysResource(this);
         this.domains = new DomainsResource(this);
         this.projectUsers = new ProjectUsersResource(this);
         this.sends = new SendsResource(this);

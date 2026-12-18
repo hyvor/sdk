@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Relay\Project;
 
 use Hyvor\Sdk\Exceptions\HyvorApiException;
-use Hyvor\Sdk\Http\QueryString;
 use Hyvor\Sdk\Relay\Dto\Suppression;
 use Hyvor\Sdk\Relay\Project;
 use Hyvor\Sdk\RequestOptions;
@@ -26,20 +25,13 @@ final class SuppressionsResource
      *
      * GET /api/console/suppressions
      *
-     * @param array{
-     *     limit?: int,
-     *     offset?: int,
-     *     email?: string|null,
-     *     reason?: 'bounce'|'complaint'|null,
-     * } $query
-     *
      * @return Suppression[]
      *
      * @throws HyvorApiException
      */
-    public function list(array $query = [], ?RequestOptions $options = null): array
+    public function list(?RequestOptions $options = null): array
     {
-        $result = $this->client->request('GET', $this->client->path('/api/console/suppressions') . QueryString::build($query), null, $options);
+        $result = $this->client->request('GET', $this->client->path('/api/console/suppressions'), null, $options);
 
         return $this->client->transport->denormalizeList($result, Suppression::class);
     }
