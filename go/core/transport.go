@@ -3,11 +3,14 @@ package core
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -147,6 +150,11 @@ func (t *Transport) send(
 		backoffFactor = opts.RetryBackoffFactor
 	}
 
+	headers, err := withIdempotencyKey(headers, opts)
+	if err != nil {
+		return nil, err
+	}
+
 	for attempt := 1; ; attempt++ {
 		req, err := t.buildRequest(ctx, method, path, payload, contentType, apiKey, headers, opts.Headers)
 		if err != nil {
@@ -187,6 +195,32 @@ func (t *Transport) send(
 
 		return nil, apiErr
 	}
+}
+
+// headers is the resource client's map, shared by all its calls, so it is copied
+func withIdempotencyKey(headers map[string]string, opts RequestOptions) (map[string]string, error) {
+	if !opts.idempotencySupported {
+		if opts.IdempotencyKey != "" {
+			return nil, errors.New("hyvor: this endpoint does not support idempotency, remove WithRequestIdempotencyKey")
+		}
+		return headers, nil
+	}
+
+	key := opts.IdempotencyKey
+	if key == "" {
+		key = newIdempotencyKey()
+	}
+
+	merged := make(map[string]string, len(headers)+1)
+	maps.Copy(merged, headers)
+	merged["X-Idempotency-Key"] = key
+	return merged, nil
+}
+
+func newIdempotencyKey() string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 // json.Marshal escapes HTML, which would mangle an email body

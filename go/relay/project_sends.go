@@ -34,7 +34,7 @@ func (r *ProjectSendsResource) List(ctx context.Context, query SendsListQuery, o
 //
 // POST /api/console/sends
 func (r *ProjectSendsResource) Send(ctx context.Context, data SendEmailInput, opts ...core.RequestOption) (*SendsSendResponse, error) {
-	raw, err := r.client.request(ctx, "POST", r.client.path("/api/console/sends"), data, opts)
+	raw, err := r.client.request(ctx, "POST", r.client.path("/api/console/sends"), data, append(opts, core.WithRequestIdempotencySupported()))
 	if err != nil {
 		return nil, err
 	}

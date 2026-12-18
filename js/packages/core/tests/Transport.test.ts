@@ -220,6 +220,36 @@ describe('Transport', () => {
 
         await expect(makeTransport(http, 2).request('GET', '/items')).rejects.toBeInstanceOf(NetworkException);
     });
+
+    it('sends the same generated idempotency key on retries', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(503, {}));
+        http.queueError(new Error('connection refused'));
+        http.queueResponse(jsonResponse(200, {}));
+
+        await makeTransport(http).request('POST', '/items', null, undefined, null, {}, true);
+
+        const key = http.requests[0].headers['X-Idempotency-Key'];
+        expect(key).toMatch(/^[0-9a-f]{32}$/);
+        expect(http.requests).toHaveLength(3);
+        expect(http.requests.map(request => request.headers['X-Idempotency-Key'])).toEqual([key, key, key]);
+    });
+
+    it('sends the given idempotency key', async () => {
+        const http = new FakeHttpClient();
+        http.queueResponse(jsonResponse(200, {}));
+
+        await makeTransport(http).request('POST', '/items', null, { idempotencyKey: 'order-1' }, null, {}, true);
+
+        expect(http.requests[0].headers['X-Idempotency-Key']).toBe('order-1');
+    });
+
+    it('rejects an idempotency key for an endpoint without idempotency', async () => {
+        const http = new FakeHttpClient();
+
+        await expect(makeTransport(http).request('POST', '/items', null, { idempotencyKey: 'order-1' })).rejects.toThrow('does not support idempotency');
+        expect(http.requests).toHaveLength(0);
+    });
 });
 
 describe('buildTransport', () => {

@@ -30,7 +30,7 @@ export class SendsResource {
      * POST /api/console/sends
      */
     async send(data: SendEmailInput, options?: RequestOptions): Promise<SendsSendResponse> {
-        const result = await this.client.request('POST', this.client.path('/api/console/sends'), data, options);
+        const result = await this.client.request('POST', this.client.path('/api/console/sends'), data, options, true);
 
         return this.client.transport.denormalize<SendsSendResponse>(result);
     }

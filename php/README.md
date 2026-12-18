@@ -174,6 +174,19 @@ $talk->org->websites->create(
 );
 ```
 
+### Idempotency
+
+Endpoints that support idempotency (ex: Relay's `sends->send()`) send an `X-Idempotency-Key`
+header, generated once per call and reused for its retries, so a retried request is only applied
+once. To safely repeat a call yourself (ex: after a crash), pass your own key:
+
+```php
+$relay->project($apiKey)->sends->send($email, new RequestOptions(idempotencyKey: 'welcome-42'));
+```
+
+Setting `idempotencyKey` on an endpoint without idempotency support throws an
+`InvalidArgumentException`.
+
 ### Acting as a specific moderator
 
 By default, the Console API is authenticated as the website owner. To act as a different

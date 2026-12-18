@@ -6,4 +6,5 @@ export interface RequestOptions {
     retryMaxAttempts?: number;
     retryBackoffFactor?: number;
     headers?: Record<string, string>;
+    idempotencyKey?: string;
 }

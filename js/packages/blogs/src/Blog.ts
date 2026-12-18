@@ -53,8 +53,8 @@ export class Blog {
         return `/api/console/v0/blog/${encodeURIComponent(this.subdomain)}${suffix}`;
     }
 
-    async request(method: string, path: string, jsonBody: unknown = null, options?: RequestOptions): Promise<unknown> {
-        return this.transport.request(method, path, jsonBody, options, this.apiKey, this.headers);
+    async request(method: string, path: string, jsonBody: unknown = null, options?: RequestOptions, idempotent: boolean = false): Promise<unknown> {
+        return this.transport.request(method, path, jsonBody, options, this.apiKey, this.headers, idempotent);
     }
 
     async requestMultipart(
@@ -63,8 +63,9 @@ export class Blog {
         fields: Record<string, string | number | boolean | null | undefined>,
         files: Record<string, UploadedFile | null | undefined>,
         options?: RequestOptions,
+        idempotent: boolean = false,
     ): Promise<unknown> {
-        return this.transport.requestMultipart(method, path, fields, files, options, this.apiKey, this.headers);
+        return this.transport.requestMultipart(method, path, fields, files, options, this.apiKey, this.headers, idempotent);
     }
 
     /**

@@ -8,22 +8,26 @@ import { core } from './core.ts';
 export interface CallerContext {
     requestReceiver: string;
     transportReceiver: string;
+    idempotentArgs: string;
 }
 
 export const TRANSPORT_CALLER: CallerContext = {
     requestReceiver: 'this.transport',
     transportReceiver: 'this.transport',
+    idempotentArgs: ', null, {}, true',
 };
 
 export const CLIENT_CALLER: CallerContext = {
     requestReceiver: 'this.client',
     transportReceiver: 'this.client.transport',
+    idempotentArgs: ', true',
 };
 
 // methods on the resource client itself still send through its own request(), which adds the API key and headers
 export const SELF_CALLER: CallerContext = {
     requestReceiver: 'this',
     transportReceiver: 'this.transport',
+    idempotentArgs: ', true',
 };
 
 function pathParamType(param: PathParam): string {
@@ -132,9 +136,10 @@ export function renderMethod(
     const queryExpr = hasQuery ? ` + ${file.use(core('buildQueryString'), 'value')}(query)` : '';
     const pathExpr = wrapPath(buildPathExpr(endpoint.suffix, endpoint.pathParams)) + queryExpr;
     const dataExpr = hasData ? 'data' : 'null';
+    const optionsArgs = endpoint.idempotent ? `options${caller.idempotentArgs}` : 'options';
     const requestCall = multipart
-        ? `${caller.requestReceiver}.requestMultipart('${endpoint.httpMethod}', ${pathExpr}, ${multipartPartsExpr(multipart, false)}, ${multipartPartsExpr(multipart, true)}, options)`
-        : `${caller.requestReceiver}.request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, options)`;
+        ? `${caller.requestReceiver}.requestMultipart('${endpoint.httpMethod}', ${pathExpr}, ${multipartPartsExpr(multipart, false)}, ${multipartPartsExpr(multipart, true)}, ${optionsArgs})`
+        : `${caller.requestReceiver}.request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, ${optionsArgs})`;
 
     const bodyLines: string[] = [];
     if (endpoint.response.shape === 'void') {
