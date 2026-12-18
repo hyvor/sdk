@@ -35,7 +35,7 @@ func TestOrgEndpointsAreNotScopedToABlog(t *testing.T) {
 	http := coretest.NewFakeHTTPClient()
 	http.QueueJSON(201, map[string]any{})
 
-	if _, err := newClient(t, http).Org.Blogs.Create(ctx, blogs.CreateBlogInput{Name: "New Blog", Subdomain: core.Ptr("new-blog")}); err != nil {
+	if _, err := newClient(t, http).Org.Blogs.Create(ctx, blogs.CreateBlogInput{Name: "New Blog", Subdomain: core.String("new-blog")}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -57,7 +57,7 @@ func TestDecodesANestedResponse(t *testing.T) {
 	http := coretest.NewFakeHTTPClient()
 	http.QueueJSON(201, map[string]any{"blog": map[string]any{"id": 1, "subdomain": "new-blog", "type": "default"}, "warnings": []any{}})
 
-	created, err := newClient(t, http).Org.Blogs.Create(ctx, blogs.CreateBlogInput{Name: "New Blog", Subdomain: core.Ptr("new-blog")})
+	created, err := newClient(t, http).Org.Blogs.Create(ctx, blogs.CreateBlogInput{Name: "New Blog", Subdomain: core.String("new-blog")})
 	if err != nil {
 		t.Fatal(err)
 	}

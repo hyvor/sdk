@@ -176,9 +176,9 @@ type CreateAPIKeyInput struct {
 }
 
 type CreateBlogInput struct {
-	Name      string  `json:"name"`
-	Subdomain *string `json:"subdomain,omitempty"`
-	IsDev     *bool   `json:"is_dev,omitempty"`
+	Name      string           `json:"name"`
+	Subdomain core.Opt[string] `json:"subdomain,omitzero"`
+	IsDev     core.Opt[bool]   `json:"is_dev,omitzero"`
 }
 
 type CreateBlogVariantInput struct {
@@ -190,9 +190,9 @@ type CreateGuestUserInput struct {
 }
 
 type CreateLanguageInput struct {
-	Code      string             `json:"code"`
-	Name      string             `json:"name"`
-	Direction *LanguageDirection `json:"direction,omitempty"`
+	Code      string                      `json:"code"`
+	Name      string                      `json:"name"`
+	Direction core.Opt[LanguageDirection] `json:"direction,omitzero"`
 }
 
 type CreateNavigationInput struct {
@@ -202,12 +202,12 @@ type CreateNavigationInput struct {
 }
 
 type CreateNavigationVariantInput struct {
-	LanguageID int     `json:"language_id"`
-	Name       *string `json:"name,omitempty"`
+	LanguageID int              `json:"language_id"`
+	Name       core.Opt[string] `json:"name,omitzero"`
 }
 
 type CreatePostInput struct {
-	IsPage *bool `json:"is_page,omitempty"`
+	IsPage core.Opt[bool] `json:"is_page,omitzero"`
 }
 
 type CreatePostVariantInput struct {
@@ -222,16 +222,16 @@ type CreateRedirectInput struct {
 }
 
 type CreateRouteInput struct {
-	Name        string  `json:"name"`
-	Match       string  `json:"match"`
-	Template    string  `json:"template"`
-	PostsFilter *string `json:"posts_filter,omitempty"`
-	ContentType *string `json:"content_type,omitempty"`
+	Name        string           `json:"name"`
+	Match       string           `json:"match"`
+	Template    string           `json:"template"`
+	PostsFilter core.Opt[string] `json:"posts_filter,omitzero"`
+	ContentType core.Opt[string] `json:"content_type,omitzero"`
 }
 
 type CreateTagInput struct {
-	Name      string `json:"name"`
-	IsPrivate *bool  `json:"is_private,omitempty"`
+	Name      string         `json:"name"`
+	IsPrivate core.Opt[bool] `json:"is_private,omitzero"`
 }
 
 type CreateTagVariantInput struct {
@@ -274,23 +274,23 @@ type DeleteUserVariantInput struct {
 }
 
 type GetMediaInput struct {
-	Limit      *int     `json:"limit,omitempty"`
-	Offset     *int     `json:"offset,omitempty"`
-	Search     *string  `json:"search,omitempty"`
-	Extensions []string `json:"extensions,omitzero"`
-	Type       *string  `json:"type,omitempty"`
+	Limit      core.Opt[int]    `json:"limit,omitzero"`
+	Offset     core.Opt[int]    `json:"offset,omitzero"`
+	Search     core.Opt[string] `json:"search,omitzero"`
+	Extensions []string         `json:"extensions,omitzero"`
+	Type       core.Opt[string] `json:"type,omitzero"`
 }
 
 type GetPostsInput struct {
-	Status         *GetPostsInputStatus `json:"status,omitempty"`
-	AuthorID       *int                 `json:"author_id,omitempty"`
-	TagID          *int                 `json:"tag_id,omitempty"`
-	StartTimestamp *int                 `json:"start_timestamp,omitempty"`
-	EndTimestamp   *int                 `json:"end_timestamp,omitempty"`
-	Search         *string              `json:"search,omitempty"`
-	LanguageID     *int                 `json:"language_id,omitempty"`
-	Limit          *int                 `json:"limit,omitempty"`
-	Offset         *int                 `json:"offset,omitempty"`
+	Status         core.Opt[GetPostsInputStatus] `json:"status,omitzero"`
+	AuthorID       core.Opt[int]                 `json:"author_id,omitzero"`
+	TagID          core.Opt[int]                 `json:"tag_id,omitzero"`
+	StartTimestamp core.Opt[int]                 `json:"start_timestamp,omitzero"`
+	EndTimestamp   core.Opt[int]                 `json:"end_timestamp,omitzero"`
+	Search         core.Opt[string]              `json:"search,omitzero"`
+	LanguageID     core.Opt[int]                 `json:"language_id,omitzero"`
+	Limit          core.Opt[int]                 `json:"limit,omitzero"`
+	Offset         core.Opt[int]                 `json:"offset,omitzero"`
 }
 
 type GetPostsInputStatus string
@@ -303,27 +303,27 @@ const (
 )
 
 type GetRedirectsInput struct {
-	Search *string `json:"search,omitempty"`
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
+	Search core.Opt[string] `json:"search,omitzero"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
 }
 
 type GetTagsInput struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
+	Search core.Opt[string] `json:"search,omitzero"`
 }
 
 type GetUsersInput struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
+	Search core.Opt[string] `json:"search,omitzero"`
 }
 
 type GetWebhookDeliveriesInput struct {
-	WebhookID *int `json:"webhook_id,omitempty"`
-	Limit     *int `json:"limit,omitempty"`
-	Offset    *int `json:"offset,omitempty"`
+	WebhookID core.Opt[int] `json:"webhook_id,omitzero"`
+	Limit     core.Opt[int] `json:"limit,omitzero"`
+	Offset    core.Opt[int] `json:"offset,omitzero"`
 }
 
 type Language struct {
@@ -360,17 +360,17 @@ type Media struct {
 }
 
 type MediaListQuery struct {
-	Limit      *int     `json:"limit,omitempty"`
-	Offset     *int     `json:"offset,omitempty"`
-	Search     *string  `json:"search,omitempty"`
-	Extensions []string `json:"extensions,omitzero"`
-	Type       *string  `json:"type,omitempty"`
+	Limit      core.Opt[int]    `json:"limit,omitzero"`
+	Offset     core.Opt[int]    `json:"offset,omitzero"`
+	Search     core.Opt[string] `json:"search,omitzero"`
+	Extensions []string         `json:"extensions,omitzero"`
+	Type       core.Opt[string] `json:"type,omitzero"`
 }
 
 type MediaUploadInput struct {
 	File   core.UploadedFile `json:"file"`
-	PostID *int              `json:"post_id,omitempty"`
-	Name   *string           `json:"name,omitempty"`
+	PostID core.Opt[int]     `json:"post_id,omitzero"`
+	Name   core.Opt[string]  `json:"name,omitzero"`
 }
 
 type Navigation struct {
@@ -463,15 +463,15 @@ type PostsCheckSlugAvailabilityResponse struct {
 }
 
 type PostsListQuery struct {
-	Status         *PostsListQueryStatus `json:"status,omitempty"`
-	AuthorID       *int                  `json:"author_id,omitempty"`
-	TagID          *int                  `json:"tag_id,omitempty"`
-	StartTimestamp *int                  `json:"start_timestamp,omitempty"`
-	EndTimestamp   *int                  `json:"end_timestamp,omitempty"`
-	Search         *string               `json:"search,omitempty"`
-	LanguageID     *int                  `json:"language_id,omitempty"`
-	Limit          *int                  `json:"limit,omitempty"`
-	Offset         *int                  `json:"offset,omitempty"`
+	Status         core.Opt[PostsListQueryStatus] `json:"status,omitzero"`
+	AuthorID       core.Opt[int]                  `json:"author_id,omitzero"`
+	TagID          core.Opt[int]                  `json:"tag_id,omitzero"`
+	StartTimestamp core.Opt[int]                  `json:"start_timestamp,omitzero"`
+	EndTimestamp   core.Opt[int]                  `json:"end_timestamp,omitzero"`
+	Search         core.Opt[string]               `json:"search,omitzero"`
+	LanguageID     core.Opt[int]                  `json:"language_id,omitzero"`
+	Limit          core.Opt[int]                  `json:"limit,omitzero"`
+	Offset         core.Opt[int]                  `json:"offset,omitzero"`
 }
 
 type PostsListQueryStatus string
@@ -484,8 +484,8 @@ const (
 )
 
 type PublishPostVariantInput struct {
-	PostVariantID int  `json:"post_variant_id"`
-	PublishAt     *int `json:"publish_at,omitempty"`
+	PostVariantID int           `json:"post_variant_id"`
+	PublishAt     core.Opt[int] `json:"publish_at,omitzero"`
 }
 
 type Redirect struct {
@@ -505,9 +505,9 @@ const (
 )
 
 type RedirectsListQuery struct {
-	Search *string `json:"search,omitempty"`
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
+	Search core.Opt[string] `json:"search,omitzero"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
 }
 
 type Route struct {
@@ -559,57 +559,57 @@ type TagsCheckSlugAvailabilityResponse struct {
 }
 
 type TagsListQuery struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
+	Search core.Opt[string] `json:"search,omitzero"`
 }
 
 type UpdateBlogInput struct {
-	Subdomain                *string                  `json:"subdomain,omitempty"`
-	HostingRedirectSubdomain *bool                    `json:"hosting_redirect_subdomain,omitempty"`
-	Embeddable               *bool                    `json:"embeddable,omitempty"`
-	EmbeddingDomains         *string                  `json:"embedding_domains,omitempty"`
-	LogoURL                  *string                  `json:"logo_url,omitempty"`
-	IconURL                  *string                  `json:"icon_url,omitempty"`
-	CoverURL                 *string                  `json:"cover_url,omitempty"`
-	SocialFacebook           *string                  `json:"social_facebook,omitempty"`
-	SocialTwitter            *string                  `json:"social_twitter,omitempty"`
-	SocialLinkedin           *string                  `json:"social_linkedin,omitempty"`
-	SocialYoutube            *string                  `json:"social_youtube,omitempty"`
-	SocialTiktok             *string                  `json:"social_tiktok,omitempty"`
-	SocialInstagram          *string                  `json:"social_instagram,omitempty"`
-	SocialGithub             *string                  `json:"social_github,omitempty"`
-	CodeHead                 *string                  `json:"code_head,omitempty"`
-	CodeFoot                 *string                  `json:"code_foot,omitempty"`
-	SeoIndexing              *bool                    `json:"seo_indexing,omitempty"`
-	SeoRobotsTxt             *string                  `json:"seo_robots_txt,omitempty"`
-	SeoExternalLinksFollow   *SeoExternalLinksFollow  `json:"seo_external_links_follow,omitempty"`
-	SeoRichSchema            *bool                    `json:"seo_rich_schema,omitempty"`
-	CommentsCode             *string                  `json:"comments_code,omitempty"`
-	NewsletterCode           *string                  `json:"newsletter_code,omitempty"`
-	ColorModes               *ColorMode               `json:"color_modes,omitempty"`
-	ColorModeDefault         *ColorModeDefault        `json:"color_mode_default,omitempty"`
-	SyntaxOn                 *bool                    `json:"syntax_on,omitempty"`
-	SyntaxLineNumbers        *bool                    `json:"syntax_line_numbers,omitempty"`
-	SyntaxTheme              *string                  `json:"syntax_theme,omitempty"`
-	HeadingAnchors           *bool                    `json:"heading_anchors,omitempty"`
-	LinkAnalysisEnabled      *bool                    `json:"link_analysis_enabled,omitempty"`
-	LinkAnalysisEmailReport  *LinkAnalysisEmailReport `json:"link_analysis_email_report,omitempty"`
-	AiModel                  *AiModel                 `json:"ai_model,omitempty"`
-	AiTranslationEnabled     *bool                    `json:"ai_translation_enabled,omitempty"`
-	AiAgent                  *bool                    `json:"ai_agent,omitempty"`
+	Subdomain                core.Opt[string]                  `json:"subdomain,omitzero"`
+	HostingRedirectSubdomain core.Opt[bool]                    `json:"hosting_redirect_subdomain,omitzero"`
+	Embeddable               core.Opt[bool]                    `json:"embeddable,omitzero"`
+	EmbeddingDomains         core.Opt[string]                  `json:"embedding_domains,omitzero"`
+	LogoURL                  core.Opt[string]                  `json:"logo_url,omitzero"`
+	IconURL                  core.Opt[string]                  `json:"icon_url,omitzero"`
+	CoverURL                 core.Opt[string]                  `json:"cover_url,omitzero"`
+	SocialFacebook           core.Opt[string]                  `json:"social_facebook,omitzero"`
+	SocialTwitter            core.Opt[string]                  `json:"social_twitter,omitzero"`
+	SocialLinkedin           core.Opt[string]                  `json:"social_linkedin,omitzero"`
+	SocialYoutube            core.Opt[string]                  `json:"social_youtube,omitzero"`
+	SocialTiktok             core.Opt[string]                  `json:"social_tiktok,omitzero"`
+	SocialInstagram          core.Opt[string]                  `json:"social_instagram,omitzero"`
+	SocialGithub             core.Opt[string]                  `json:"social_github,omitzero"`
+	CodeHead                 core.Opt[string]                  `json:"code_head,omitzero"`
+	CodeFoot                 core.Opt[string]                  `json:"code_foot,omitzero"`
+	SeoIndexing              core.Opt[bool]                    `json:"seo_indexing,omitzero"`
+	SeoRobotsTxt             core.Opt[string]                  `json:"seo_robots_txt,omitzero"`
+	SeoExternalLinksFollow   core.Opt[SeoExternalLinksFollow]  `json:"seo_external_links_follow,omitzero"`
+	SeoRichSchema            core.Opt[bool]                    `json:"seo_rich_schema,omitzero"`
+	CommentsCode             core.Opt[string]                  `json:"comments_code,omitzero"`
+	NewsletterCode           core.Opt[string]                  `json:"newsletter_code,omitzero"`
+	ColorModes               core.Opt[ColorMode]               `json:"color_modes,omitzero"`
+	ColorModeDefault         core.Opt[ColorModeDefault]        `json:"color_mode_default,omitzero"`
+	SyntaxOn                 core.Opt[bool]                    `json:"syntax_on,omitzero"`
+	SyntaxLineNumbers        core.Opt[bool]                    `json:"syntax_line_numbers,omitzero"`
+	SyntaxTheme              core.Opt[string]                  `json:"syntax_theme,omitzero"`
+	HeadingAnchors           core.Opt[bool]                    `json:"heading_anchors,omitzero"`
+	LinkAnalysisEnabled      core.Opt[bool]                    `json:"link_analysis_enabled,omitzero"`
+	LinkAnalysisEmailReport  core.Opt[LinkAnalysisEmailReport] `json:"link_analysis_email_report,omitzero"`
+	AiModel                  core.Opt[AiModel]                 `json:"ai_model,omitzero"`
+	AiTranslationEnabled     core.Opt[bool]                    `json:"ai_translation_enabled,omitzero"`
+	AiAgent                  core.Opt[bool]                    `json:"ai_agent,omitzero"`
 }
 
 type UpdateBlogVariantInput struct {
-	LanguageID  int     `json:"language_id"`
-	Name        *string `json:"name,omitempty"`
-	Description *string `json:"description,omitempty"`
+	LanguageID  int              `json:"language_id"`
+	Name        core.Opt[string] `json:"name,omitzero"`
+	Description core.Opt[string] `json:"description,omitzero"`
 }
 
 type UpdateLanguageInput struct {
-	Code      *string            `json:"code,omitempty"`
-	Name      *string            `json:"name,omitempty"`
-	Direction *LanguageDirection `json:"direction,omitempty"`
+	Code      core.Opt[string]            `json:"code,omitzero"`
+	Name      core.Opt[string]            `json:"name,omitzero"`
+	Direction core.Opt[LanguageDirection] `json:"direction,omitzero"`
 }
 
 type UpdateMediaInput struct {
@@ -631,11 +631,11 @@ type UpdatePostAuthorsInput struct {
 }
 
 type UpdatePostInput struct {
-	IsFeatured       bool    `json:"is_featured"`
-	CanonicalURL     *string `json:"canonical_url,omitempty"`
-	FeaturedImageURL *string `json:"featured_image_url,omitempty"`
-	CodeHead         *string `json:"code_head,omitempty"`
-	CodeFoot         *string `json:"code_foot,omitempty"`
+	IsFeatured       bool             `json:"is_featured"`
+	CanonicalURL     core.Opt[string] `json:"canonical_url,omitzero"`
+	FeaturedImageURL core.Opt[string] `json:"featured_image_url,omitzero"`
+	CodeHead         core.Opt[string] `json:"code_head,omitzero"`
+	CodeFoot         core.Opt[string] `json:"code_foot,omitzero"`
 }
 
 type UpdatePostTagsInput struct {
@@ -643,77 +643,77 @@ type UpdatePostTagsInput struct {
 }
 
 type UpdatePostVariantInput struct {
-	LanguageID           int      `json:"language_id"`
-	Slug                 *string  `json:"slug,omitempty"`
-	Title                *string  `json:"title,omitempty"`
-	Description          *string  `json:"description,omitempty"`
-	SeoPrimaryKeyword    any      `json:"seo_primary_keyword,omitempty"`
-	SeoSecondaryKeywords []string `json:"seo_secondary_keywords,omitzero"`
-	RedirectOnSlugChange *bool    `json:"redirect_on_slug_change,omitempty"`
-	ContentUpdatedAt     any      `json:"content_updated_at,omitempty"`
-	PublishedAt          any      `json:"published_at,omitempty"`
-	SeoScore             *int     `json:"seo_score,omitempty"`
+	LanguageID           int              `json:"language_id"`
+	Slug                 core.Opt[string] `json:"slug,omitzero"`
+	Title                core.Opt[string] `json:"title,omitzero"`
+	Description          core.Opt[string] `json:"description,omitzero"`
+	SeoPrimaryKeyword    any              `json:"seo_primary_keyword,omitempty"`
+	SeoSecondaryKeywords []string         `json:"seo_secondary_keywords,omitzero"`
+	RedirectOnSlugChange core.Opt[bool]   `json:"redirect_on_slug_change,omitzero"`
+	ContentUpdatedAt     any              `json:"content_updated_at,omitempty"`
+	PublishedAt          any              `json:"published_at,omitempty"`
+	SeoScore             core.Opt[int]    `json:"seo_score,omitzero"`
 }
 
 type UpdateRedirectInput struct {
-	Path *string       `json:"path,omitempty"`
-	To   *string       `json:"to,omitempty"`
-	Type *RedirectType `json:"type,omitempty"`
+	Path core.Opt[string]       `json:"path,omitzero"`
+	To   core.Opt[string]       `json:"to,omitzero"`
+	Type core.Opt[RedirectType] `json:"type,omitzero"`
 }
 
 type UpdateRouteInput struct {
-	Name        string  `json:"name"`
-	Match       string  `json:"match"`
-	Template    string  `json:"template"`
-	PostsFilter *string `json:"posts_filter,omitempty"`
-	ContentType *string `json:"content_type,omitempty"`
+	Name        string           `json:"name"`
+	Match       string           `json:"match"`
+	Template    string           `json:"template"`
+	PostsFilter core.Opt[string] `json:"posts_filter,omitzero"`
+	ContentType core.Opt[string] `json:"content_type,omitzero"`
 }
 
 type UpdateTagInput struct {
-	IsPrivate *bool   `json:"is_private,omitempty"`
-	Slug      *string `json:"slug,omitempty"`
-	CodeHead  *string `json:"code_head,omitempty"`
-	CodeFoot  *string `json:"code_foot,omitempty"`
+	IsPrivate core.Opt[bool]   `json:"is_private,omitzero"`
+	Slug      core.Opt[string] `json:"slug,omitzero"`
+	CodeHead  core.Opt[string] `json:"code_head,omitzero"`
+	CodeFoot  core.Opt[string] `json:"code_foot,omitzero"`
 }
 
 type UpdateTagVariantInput struct {
-	LanguageID  int     `json:"language_id"`
-	Name        *string `json:"name,omitempty"`
-	Description *string `json:"description,omitempty"`
+	LanguageID  int              `json:"language_id"`
+	Name        core.Opt[string] `json:"name,omitzero"`
+	Description core.Opt[string] `json:"description,omitzero"`
 }
 
 type UpdateUserInput struct {
-	HyvorUserID     *int        `json:"hyvor_user_id,omitempty"`
-	Role            *UserRole   `json:"role,omitempty"`
-	Status          *UserStatus `json:"status,omitempty"`
-	Slug            *string     `json:"slug,omitempty"`
-	Email           *string     `json:"email,omitempty"`
-	WebsiteURL      *string     `json:"website_url,omitempty"`
-	PictureURL      *string     `json:"picture_url,omitempty"`
-	SocialFacebook  *string     `json:"social_facebook,omitempty"`
-	SocialTwitter   *string     `json:"social_twitter,omitempty"`
-	SocialLinkedin  *string     `json:"social_linkedin,omitempty"`
-	SocialYoutube   *string     `json:"social_youtube,omitempty"`
-	SocialTiktok    *string     `json:"social_tiktok,omitempty"`
-	SocialInstagram *string     `json:"social_instagram,omitempty"`
-	SocialGithub    *string     `json:"social_github,omitempty"`
+	HyvorUserID     core.Opt[int]        `json:"hyvor_user_id,omitzero"`
+	Role            core.Opt[UserRole]   `json:"role,omitzero"`
+	Status          core.Opt[UserStatus] `json:"status,omitzero"`
+	Slug            core.Opt[string]     `json:"slug,omitzero"`
+	Email           core.Opt[string]     `json:"email,omitzero"`
+	WebsiteURL      core.Opt[string]     `json:"website_url,omitzero"`
+	PictureURL      core.Opt[string]     `json:"picture_url,omitzero"`
+	SocialFacebook  core.Opt[string]     `json:"social_facebook,omitzero"`
+	SocialTwitter   core.Opt[string]     `json:"social_twitter,omitzero"`
+	SocialLinkedin  core.Opt[string]     `json:"social_linkedin,omitzero"`
+	SocialYoutube   core.Opt[string]     `json:"social_youtube,omitzero"`
+	SocialTiktok    core.Opt[string]     `json:"social_tiktok,omitzero"`
+	SocialInstagram core.Opt[string]     `json:"social_instagram,omitzero"`
+	SocialGithub    core.Opt[string]     `json:"social_github,omitzero"`
 }
 
 type UpdateUserVariantInput struct {
-	LanguageID int     `json:"language_id"`
-	Name       *string `json:"name,omitempty"`
-	Bio        *string `json:"bio,omitempty"`
-	Location   *string `json:"location,omitempty"`
+	LanguageID int              `json:"language_id"`
+	Name       core.Opt[string] `json:"name,omitzero"`
+	Bio        core.Opt[string] `json:"bio,omitzero"`
+	Location   core.Opt[string] `json:"location,omitzero"`
 }
 
 type UpdateWebhookInput struct {
-	URL    *string        `json:"url,omitempty"`
-	Events []WebhookEvent `json:"events,omitzero"`
+	URL    core.Opt[string] `json:"url,omitzero"`
+	Events []WebhookEvent   `json:"events,omitzero"`
 }
 
 type UploadMediaFromURLInput struct {
-	URL    string `json:"url"`
-	PostID *int   `json:"post_id,omitempty"`
+	URL    string        `json:"url"`
+	PostID core.Opt[int] `json:"post_id,omitzero"`
 }
 
 type User struct {
@@ -773,9 +773,9 @@ type UsersCheckSlugAvailabilityResponse struct {
 }
 
 type UsersListQuery struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
+	Search core.Opt[string] `json:"search,omitzero"`
 }
 
 type UsersListResponse struct {
@@ -834,7 +834,7 @@ const (
 )
 
 type WebhooksListDeliveriesQuery struct {
-	WebhookID *int `json:"webhook_id,omitempty"`
-	Limit     *int `json:"limit,omitempty"`
-	Offset    *int `json:"offset,omitempty"`
+	WebhookID core.Opt[int] `json:"webhook_id,omitzero"`
+	Limit     core.Opt[int] `json:"limit,omitzero"`
+	Offset    core.Opt[int] `json:"offset,omitzero"`
 }

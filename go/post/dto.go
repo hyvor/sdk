@@ -19,7 +19,7 @@ type APIKey struct {
 type BulkActionSubscriberInput struct {
 	SubscribersIDs []int                           `json:"subscribers_ids"`
 	Action         BulkActionSubscriberInputAction `json:"action"`
-	Status         *string                         `json:"status,omitempty"`
+	Status         core.Opt[string]                `json:"status,omitzero"`
 	Metadata       map[string]string               `json:"metadata"`
 }
 
@@ -41,44 +41,44 @@ type CreateDomainInput struct {
 }
 
 type CreateListInput struct {
-	Name        string  `json:"name"`
-	Description *string `json:"description,omitempty"`
+	Name        string           `json:"name"`
+	Description core.Opt[string] `json:"description,omitzero"`
 }
 
 type CreateNewsletterInput struct {
 	Name                             string            `json:"name"`
 	Subdomain                        string            `json:"subdomain"`
-	AutogenerateSubdomainOnDuplicate *bool             `json:"autogenerate_subdomain_on_duplicate,omitempty"`
+	AutogenerateSubdomainOnDuplicate core.Opt[bool]    `json:"autogenerate_subdomain_on_duplicate,omitzero"`
 	Metadata                         map[string]string `json:"metadata,omitzero"`
-	StartTrial                       *bool             `json:"start_trial,omitempty"`
+	StartTrial                       core.Opt[bool]    `json:"start_trial,omitzero"`
 }
 
 type CreateSendingProfileInput struct {
-	FromEmail    string  `json:"from_email"`
-	FromName     *string `json:"from_name,omitempty"`
-	ReplyToEmail *string `json:"reply_to_email,omitempty"`
-	BrandName    *string `json:"brand_name,omitempty"`
-	BrandLogo    *string `json:"brand_logo,omitempty"`
-	BrandURL     *string `json:"brand_url,omitempty"`
+	FromEmail    string           `json:"from_email"`
+	FromName     core.Opt[string] `json:"from_name,omitzero"`
+	ReplyToEmail core.Opt[string] `json:"reply_to_email,omitzero"`
+	BrandName    core.Opt[string] `json:"brand_name,omitzero"`
+	BrandLogo    core.Opt[string] `json:"brand_logo,omitzero"`
+	BrandURL     core.Opt[string] `json:"brand_url,omitzero"`
 }
 
 type CreateSubscriberInput struct {
-	Email                        string              `json:"email"`
-	Lists                        []any               `json:"lists,omitzero"`
-	Status                       *SubscriberStatus   `json:"status,omitempty"`
-	Source                       *SubscriberSource   `json:"source,omitempty"`
-	SubscribeIP                  *string             `json:"subscribe_ip,omitempty"`
-	SubscribedAt                 *int                `json:"subscribed_at,omitempty"`
-	Metadata                     map[string]any      `json:"metadata,omitzero"`
-	ListsStrategy                *ListsStrategy      `json:"lists_strategy,omitempty"`
-	ListSkipResubscribeOn        []string            `json:"list_skip_resubscribe_on,omitzero"`
-	ListRemovalReason            *ListRemovalReason  `json:"list_removal_reason,omitempty"`
-	MetadataStrategy             *MetadataStrategy   `json:"metadata_strategy,omitempty"`
-	SendPendingConfirmationEmail *bool               `json:"send_pending_confirmation_email,omitempty"`
-	SubscribeIP_                 *string             `json:"subscribeIp,omitempty"`
-	SubscribedAt_                *string             `json:"subscribedAt,omitempty"`
-	ListSkipResubscribeOn_       []ListRemovalReason `json:"listSkipResubscribeOn"`
-	ListResubscribeOnValues      []string            `json:"listResubscribeOnValues"`
+	Email                        string                      `json:"email"`
+	Lists                        []any                       `json:"lists,omitzero"`
+	Status                       core.Opt[SubscriberStatus]  `json:"status,omitzero"`
+	Source                       core.Opt[SubscriberSource]  `json:"source,omitzero"`
+	SubscribeIP                  core.Opt[string]            `json:"subscribe_ip,omitzero"`
+	SubscribedAt                 core.Opt[int]               `json:"subscribed_at,omitzero"`
+	Metadata                     map[string]any              `json:"metadata,omitzero"`
+	ListsStrategy                core.Opt[ListsStrategy]     `json:"lists_strategy,omitzero"`
+	ListSkipResubscribeOn        []string                    `json:"list_skip_resubscribe_on,omitzero"`
+	ListRemovalReason            core.Opt[ListRemovalReason] `json:"list_removal_reason,omitzero"`
+	MetadataStrategy             core.Opt[MetadataStrategy]  `json:"metadata_strategy,omitzero"`
+	SendPendingConfirmationEmail core.Opt[bool]              `json:"send_pending_confirmation_email,omitzero"`
+	SubscribeIP_                 core.Opt[string]            `json:"subscribeIp,omitzero"`
+	SubscribedAt_                core.Opt[string]            `json:"subscribedAt,omitzero"`
+	ListSkipResubscribeOn_       []ListRemovalReason         `json:"listSkipResubscribeOn"`
+	ListResubscribeOnValues      []string                    `json:"listResubscribeOnValues"`
 }
 
 type CreateSubscriberMetadataDefinitionInput struct {
@@ -87,8 +87,8 @@ type CreateSubscriberMetadataDefinitionInput struct {
 }
 
 type CreateUserInput struct {
-	UserID      int                         `json:"user_id"`
-	OnDuplicate *CreateUserInputOnDuplicate `json:"on_duplicate,omitempty"`
+	UserID      int                                  `json:"user_id"`
+	OnDuplicate core.Opt[CreateUserInputOnDuplicate] `json:"on_duplicate,omitzero"`
 }
 
 type CreateUserInputOnDuplicate string
@@ -99,8 +99,8 @@ const (
 )
 
 type DeleteUserInput struct {
-	UserID *int `json:"user_id,omitempty"`
-	ID     *int `json:"id,omitempty"`
+	UserID core.Opt[int] `json:"user_id,omitzero"`
+	ID     core.Opt[int] `json:"id,omitzero"`
 }
 
 type Domain struct {
@@ -121,7 +121,7 @@ type DomainVerifyResponse struct {
 }
 
 type ImportInput struct {
-	Mapping map[string]*string `json:"mapping"`
+	Mapping map[string]core.Opt[string] `json:"mapping"`
 }
 
 type ImportsGetLimitsResponse struct {
@@ -302,7 +302,7 @@ const (
 )
 
 type RenderTemplateInput struct {
-	Template *string `json:"template,omitempty"`
+	Template core.Opt[string] `json:"template,omitzero"`
 }
 
 type Send struct {
@@ -444,15 +444,15 @@ type UpdateAPIKeyInput struct {
 }
 
 type UpdateIssueInput struct {
-	Subject          *string `json:"subject,omitempty"`
-	Lists            []int   `json:"lists"`
-	Content          *string `json:"content,omitempty"`
-	SendingProfileID int     `json:"sending_profile_id"`
+	Subject          core.Opt[string] `json:"subject,omitzero"`
+	Lists            []int            `json:"lists"`
+	Content          core.Opt[string] `json:"content,omitzero"`
+	SendingProfileID int              `json:"sending_profile_id"`
 }
 
 type UpdateListInput struct {
-	Name        *string `json:"name,omitempty"`
-	Description *string `json:"description,omitempty"`
+	Name        core.Opt[string] `json:"name,omitzero"`
+	Description core.Opt[string] `json:"description,omitzero"`
 }
 
 type UpdateNewsletterInput struct {
@@ -461,13 +461,13 @@ type UpdateNewsletterInput struct {
 }
 
 type UpdateSendingProfileInput struct {
-	FromEmail    string  `json:"from_email"`
-	FromName     *string `json:"from_name,omitempty"`
-	ReplyToEmail *string `json:"reply_to_email,omitempty"`
-	BrandName    *string `json:"brand_name,omitempty"`
-	BrandLogo    *string `json:"brand_logo,omitempty"`
-	BrandURL     *string `json:"brand_url,omitempty"`
-	IsDefault    bool    `json:"is_default"`
+	FromEmail    string           `json:"from_email"`
+	FromName     core.Opt[string] `json:"from_name,omitzero"`
+	ReplyToEmail core.Opt[string] `json:"reply_to_email,omitzero"`
+	BrandName    core.Opt[string] `json:"brand_name,omitzero"`
+	BrandLogo    core.Opt[string] `json:"brand_logo,omitzero"`
+	BrandURL     core.Opt[string] `json:"brand_url,omitzero"`
+	IsDefault    bool             `json:"is_default"`
 }
 
 type UpdateSubscriberMetadataDefinitionInput struct {
@@ -475,7 +475,7 @@ type UpdateSubscriberMetadataDefinitionInput struct {
 }
 
 type UpdateTemplateInput struct {
-	Template *string `json:"template,omitempty"`
+	Template core.Opt[string] `json:"template,omitzero"`
 }
 
 type UploadImportInput struct {

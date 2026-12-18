@@ -48,7 +48,7 @@ export const PRODUCT_CONFIG = {
 
 export type Product = keyof typeof PRODUCT_CONFIG;
 
-export function isIdFromApiKey(config: ProductConfig): config is Extract<ProductConfig, { scope: 'header' }> {
+export function isIdFromApiKey(config: ProductConfig): config is Extract<ProductConfig, { scope: 'header' }> & { idFromApiKey: true } {
     return config.scope === 'header' && config.idFromApiKey === true;
 }
 

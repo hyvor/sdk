@@ -7,7 +7,7 @@ import (
 )
 
 type AnalyticsStatsInput struct {
-	Period *AnalyticsStatsInputPeriod `json:"period,omitempty"`
+	Period core.Opt[AnalyticsStatsInputPeriod] `json:"period,omitzero"`
 }
 
 type AnalyticsStatsInputPeriod string
@@ -19,7 +19,7 @@ const (
 )
 
 type AnalyticsStatsQuery struct {
-	Period *AnalyticsStatsQueryPeriod `json:"period,omitempty"`
+	Period core.Opt[AnalyticsStatsQueryPeriod] `json:"period,omitzero"`
 }
 
 type AnalyticsStatsQueryPeriod string
@@ -75,14 +75,14 @@ type Domain struct {
 }
 
 type DomainCreateInput struct {
-	Domain         string  `json:"domain"`
-	DKIMSelector   *string `json:"dkim_selector,omitempty"`
-	DKIMPrivateKey *string `json:"dkim_private_key,omitempty"`
+	Domain         string           `json:"domain"`
+	DKIMSelector   core.Opt[string] `json:"dkim_selector,omitzero"`
+	DKIMPrivateKey core.Opt[string] `json:"dkim_private_key,omitzero"`
 }
 
 type DomainIDOrDomainInput struct {
-	ID     *int    `json:"id,omitempty"`
-	Domain *string `json:"domain,omitempty"`
+	ID     core.Opt[int]    `json:"id,omitzero"`
+	Domain core.Opt[string] `json:"domain,omitzero"`
 }
 
 type DomainStatus string
@@ -95,42 +95,42 @@ const (
 )
 
 type DomainsGetQuery struct {
-	ID     *int    `json:"id,omitempty"`
-	Domain *string `json:"domain,omitempty"`
+	ID     core.Opt[int]    `json:"id,omitzero"`
+	Domain core.Opt[string] `json:"domain,omitzero"`
 }
 
 type DomainsListQuery struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
+	Search core.Opt[string] `json:"search,omitzero"`
 }
 
 type GetDomainsInput struct {
-	Limit  *int    `json:"limit,omitempty"`
-	Offset *int    `json:"offset,omitempty"`
-	Search *string `json:"search,omitempty"`
+	Limit  core.Opt[int]    `json:"limit,omitzero"`
+	Offset core.Opt[int]    `json:"offset,omitzero"`
+	Search core.Opt[string] `json:"search,omitzero"`
 }
 
 type GetSendsInput struct {
-	Limit    *int                 `json:"limit,omitempty"`
-	BeforeID *int                 `json:"before_id,omitempty"`
-	Status   *SendRecipientStatus `json:"status,omitempty"`
-	From     *string              `json:"from,omitempty"`
-	To       *string              `json:"to,omitempty"`
-	Subject  *string              `json:"subject,omitempty"`
-	DateFrom *string              `json:"date_from,omitempty"`
-	DateTo   *string              `json:"date_to,omitempty"`
+	Limit    core.Opt[int]                 `json:"limit,omitzero"`
+	BeforeID core.Opt[int]                 `json:"before_id,omitzero"`
+	Status   core.Opt[SendRecipientStatus] `json:"status,omitzero"`
+	From     core.Opt[string]              `json:"from,omitzero"`
+	To       core.Opt[string]              `json:"to,omitzero"`
+	Subject  core.Opt[string]              `json:"subject,omitzero"`
+	DateFrom core.Opt[string]              `json:"date_from,omitzero"`
+	DateTo   core.Opt[string]              `json:"date_to,omitzero"`
 }
 
 type GetSuppressionsInput struct {
-	Limit  *int               `json:"limit,omitempty"`
-	Offset *int               `json:"offset,omitempty"`
-	Email  *string            `json:"email,omitempty"`
-	Reason *SuppressionReason `json:"reason,omitempty"`
+	Limit  core.Opt[int]               `json:"limit,omitzero"`
+	Offset core.Opt[int]               `json:"offset,omitzero"`
+	Email  core.Opt[string]            `json:"email,omitzero"`
+	Reason core.Opt[SuppressionReason] `json:"reason,omitzero"`
 }
 
 type GetWebhookDeliveriesInput struct {
-	WebhookID *int `json:"webhook_id,omitempty"`
+	WebhookID core.Opt[int] `json:"webhook_id,omitzero"`
 }
 
 type Project struct {
@@ -164,8 +164,8 @@ type ProjectUserMini struct {
 }
 
 type RetrySendInput struct {
-	SendAfter    *int  `json:"send_after,omitempty"`
-	RecipientIDs []int `json:"recipient_ids,omitzero"`
+	SendAfter    core.Opt[int] `json:"send_after,omitzero"`
+	RecipientIDs []int         `json:"recipient_ids,omitzero"`
 }
 
 type Send struct {
@@ -235,15 +235,15 @@ type SendContent struct {
 }
 
 type SendEmailInput struct {
-	From        map[string]string    `json:"from"`
-	To          []map[string]string  `json:"to"`
-	Cc          []map[string]string  `json:"cc,omitzero"`
-	Bcc         []map[string]string  `json:"bcc,omitzero"`
-	Subject     *string              `json:"subject,omitempty"`
-	BodyHTML    *string              `json:"body_html,omitempty"`
-	BodyText    *string              `json:"body_text,omitempty"`
-	Headers     map[string]string    `json:"headers,omitzero"`
-	Attachments []map[string]*string `json:"attachments,omitzero"`
+	From        map[string]string             `json:"from"`
+	To          []map[string]string           `json:"to"`
+	Cc          []map[string]string           `json:"cc,omitzero"`
+	Bcc         []map[string]string           `json:"bcc,omitzero"`
+	Subject     core.Opt[string]              `json:"subject,omitzero"`
+	BodyHTML    core.Opt[string]              `json:"body_html,omitzero"`
+	BodyText    core.Opt[string]              `json:"body_text,omitzero"`
+	Headers     map[string]string             `json:"headers,omitzero"`
+	Attachments []map[string]core.Opt[string] `json:"attachments,omitzero"`
 }
 
 type SendFeedback struct {
@@ -292,14 +292,14 @@ const (
 )
 
 type SendsListQuery struct {
-	Limit    *int                 `json:"limit,omitempty"`
-	BeforeID *int                 `json:"before_id,omitempty"`
-	Status   *SendRecipientStatus `json:"status,omitempty"`
-	From     *string              `json:"from,omitempty"`
-	To       *string              `json:"to,omitempty"`
-	Subject  *string              `json:"subject,omitempty"`
-	DateFrom *string              `json:"date_from,omitempty"`
-	DateTo   *string              `json:"date_to,omitempty"`
+	Limit    core.Opt[int]                 `json:"limit,omitzero"`
+	BeforeID core.Opt[int]                 `json:"before_id,omitzero"`
+	Status   core.Opt[SendRecipientStatus] `json:"status,omitzero"`
+	From     core.Opt[string]              `json:"from,omitzero"`
+	To       core.Opt[string]              `json:"to,omitzero"`
+	Subject  core.Opt[string]              `json:"subject,omitzero"`
+	DateFrom core.Opt[string]              `json:"date_from,omitzero"`
+	DateTo   core.Opt[string]              `json:"date_to,omitzero"`
 }
 
 type SendsRetryResponse struct {
@@ -328,10 +328,10 @@ const (
 )
 
 type SuppressionsListQuery struct {
-	Limit  *int               `json:"limit,omitempty"`
-	Offset *int               `json:"offset,omitempty"`
-	Email  *string            `json:"email,omitempty"`
-	Reason *SuppressionReason `json:"reason,omitempty"`
+	Limit  core.Opt[int]               `json:"limit,omitzero"`
+	Offset core.Opt[int]               `json:"offset,omitzero"`
+	Email  core.Opt[string]            `json:"email,omitzero"`
+	Reason core.Opt[SuppressionReason] `json:"reason,omitzero"`
 }
 
 type UpdateProjectInput struct {
@@ -390,5 +390,5 @@ const (
 )
 
 type WebhooksListDeliveriesQuery struct {
-	WebhookID *int `json:"webhook_id,omitempty"`
+	WebhookID core.Opt[int] `json:"webhook_id,omitzero"`
 }

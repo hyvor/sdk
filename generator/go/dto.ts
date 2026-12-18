@@ -1,7 +1,7 @@
 import { OpenAPIV3 } from 'openapi-types';
 import { dtoClassName } from '../schema.ts';
 import { docLines, goExported, goIdentifierSuffix } from './names.ts';
-import { DtoNames, InlineEnums, isInlineEnum, isPointerable, resolveSchemaType, TypeContext, TypeMode } from './types.ts';
+import { DtoNames, InlineEnums, isInlineEnum, isPointerable, optType, resolveSchemaType, TypeContext, TypeMode } from './types.ts';
 import { GoFile, GoGeneratedFile } from './write.ts';
 
 /**
@@ -118,18 +118,13 @@ function renderStruct(
         // a response body expresses "may be absent" with nullability, which
         // already made the type a pointer where Go needs one. A request
         // Input property absent from `required` means "omit this field":
-        // pointers (so a zero value like false/0 can still be sent) with
-        // omitempty, or omitzero for slices/maps/any, so an explicitly empty
-        // (non-nil) list still gets sent.
+        // an Opt (so a zero value like false/0 can still be sent), with
+        // omitzero, which also keeps an explicitly empty (non-nil) list.
         if (mode === 'request' && !required.has(propName)) {
             if (isPointerable(type)) {
-                type = `*${type}`;
-                tag += ',omitempty';
-            } else if (type.startsWith('*') || type === 'any') {
-                tag += ',omitempty';
-            } else {
-                tag += ',omitzero';
+                type = optType(type, file);
             }
+            tag += type === 'any' ? ',omitempty' : ',omitzero';
         }
 
         const description = !('$ref' in propSchema) ? propSchema.description : undefined;

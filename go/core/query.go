@@ -9,7 +9,7 @@ import (
 
 // QueryString builds a request path's query string (ex:
 // "?limit=10&tags[]=a&tags[]=b") from an endpoint's generated Query struct,
-// skipping nil fields.
+// skipping unset fields.
 func QueryString(query any) string {
 	var pairs []string
 
@@ -34,7 +34,7 @@ func escape(s string) string {
 }
 
 // eachField calls fn with each field of a generated struct, named by its
-// json tag, dereferencing pointers and skipping nil ones.
+// json tag, unwrapping Opt fields and skipping unset ones.
 func eachField(v any, fn func(name string, value reflect.Value)) {
 	value := reflect.ValueOf(v)
 
@@ -42,11 +42,12 @@ func eachField(v any, fn func(name string, value reflect.Value)) {
 		name, _, _ := strings.Cut(value.Type().Field(i).Tag.Get("json"), ",")
 		field := value.Field(i)
 
-		if field.Kind() == reflect.Pointer {
-			if field.IsNil() {
+		if opt, ok := field.Interface().(interface{ get() (any, bool) }); ok {
+			v, set := opt.get()
+			if !set {
 				continue
 			}
-			field = field.Elem()
+			field = reflect.ValueOf(v)
 		}
 
 		fn(name, field)

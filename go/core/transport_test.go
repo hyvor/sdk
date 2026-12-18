@@ -77,11 +77,11 @@ func TestTransportSendsAMultipartBody(t *testing.T) {
 	http.QueueJSON(200, map[string]any{})
 
 	data := struct {
-		Name   *string       `json:"name,omitempty"`
-		PostID *int          `json:"post_id,omitempty"`
-		File   UploadedFile  `json:"file"`
-		Thumb  *UploadedFile `json:"thumb,omitempty"`
-	}{Name: Ptr("Logo"), File: UploadedFile{Filename: "a.png", Contents: []byte("PNGDATA"), ContentType: "image/png"}}
+		Name   Opt[string]       `json:"name,omitzero"`
+		PostID Opt[int]          `json:"post_id,omitzero"`
+		File   UploadedFile      `json:"file"`
+		Thumb  Opt[UploadedFile] `json:"thumb,omitzero"`
+	}{Name: String("Logo"), File: UploadedFile{Filename: "a.png", Contents: []byte("PNGDATA"), ContentType: "image/png"}}
 
 	if _, err := newTestTransport(t, http).RequestMultipart(context.Background(), "POST", "/media", data, nil); err != nil {
 		t.Fatal(err)

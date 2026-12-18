@@ -28,27 +28,37 @@ export interface TypeContext {
  */
 export type TypeMode = 'response' | 'request';
 
-/** Slices, maps and `any` already have a nil state - never wrapped in a pointer. */
+/** Slices, maps and `any` already have a nil state - never wrapped in a pointer or Opt. */
 export function isPointerable(type: string): boolean {
     return !(
         type.startsWith('[]')
         || type.startsWith('map[')
         || type.startsWith('core.Map[')
         || type.startsWith('core.List[')
+        || type.startsWith('core.Opt[')
         || type === 'any'
         || type.startsWith('*')
     );
+}
+
+export function optType(type: string, file: GoFile): string {
+    return `${file.use(CORE_IMPORT)}.Opt[${type}]`;
 }
 
 export function isInlineEnum(schema: Schema): schema is OpenAPIV3.SchemaObject {
     return !('$ref' in schema) && schema.type === 'string' && Array.isArray(schema.enum);
 }
 
+// a nullable response field is a pointer, a nullable request field an Opt
+// (which, unlike a nil pointer, can send null).
 export function resolveSchemaType(schema: Schema, file: GoFile, context: TypeContext, mode: TypeMode): string {
     const nullable = !('$ref' in schema) && schema.nullable === true;
     const base = resolveBaseType(schema, file, context, mode);
 
-    return nullable && isPointerable(base) ? `*${base}` : base;
+    if (!nullable || !isPointerable(base)) {
+        return base;
+    }
+    return mode === 'request' ? optType(base, file) : `*${base}`;
 }
 
 function resolveBaseType(schema: Schema, file: GoFile, context: TypeContext, mode: TypeMode): string {

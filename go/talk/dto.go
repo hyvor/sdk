@@ -7,9 +7,9 @@ import (
 )
 
 type CreateModInput struct {
-	UserID      int                        `json:"user_id"`
-	Role        *CreateModInputRole        `json:"role,omitempty"`
-	OnDuplicate *CreateModInputOnDuplicate `json:"on_duplicate,omitempty"`
+	UserID      int                                 `json:"user_id"`
+	Role        core.Opt[CreateModInputRole]        `json:"role,omitzero"`
+	OnDuplicate core.Opt[CreateModInputOnDuplicate] `json:"on_duplicate,omitzero"`
 }
 
 type CreateModInputOnDuplicate string
@@ -30,12 +30,12 @@ type CreateWebsiteInput struct {
 	Name       string         `json:"name"`
 	Domain     string         `json:"domain"`
 	Metadata   map[string]any `json:"metadata,omitzero"`
-	StartTrial *bool          `json:"start_trial,omitempty"`
+	StartTrial core.Opt[bool] `json:"start_trial,omitzero"`
 }
 
 type DeleteModInput struct {
-	UserID *int `json:"user_id,omitempty"`
-	ModID  *int `json:"mod_id,omitempty"`
+	UserID core.Opt[int] `json:"user_id,omitzero"`
+	ModID  core.Opt[int] `json:"mod_id,omitzero"`
 }
 
 type Domain struct {
@@ -52,8 +52,8 @@ type Mod struct {
 }
 
 type UpdateDomainsInput struct {
-	Domains   []string                     `json:"domains,omitzero"`
-	Operation *UpdateDomainsInputOperation `json:"operation,omitempty"`
+	Domains   []string                              `json:"domains,omitzero"`
+	Operation core.Opt[UpdateDomainsInputOperation] `json:"operation,omitzero"`
 }
 
 type UpdateDomainsInputOperation string
