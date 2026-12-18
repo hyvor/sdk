@@ -1,16 +1,12 @@
 import path from 'path';
+import { compareCodePoints } from '../helpers.ts';
 
-// An import target within the same package - `modulePath` is a POSIX path,
-// relative to the package's `src/` root, with no extension (ex:
-// "Website/DomainsResource"). The relative `./...` specifier written into
-// the output is derived from this and the rendering file's own modulePath.
+// modulePath is relative to src/, with no extension (ex: "Website/DomainsResource")
 export interface InternalTarget {
     modulePath: string;
     exportName: string;
 }
 
-// An import target from another published package (ex: `@hyvor/sdk-core`),
-// imported by its bare package specifier rather than a relative path.
 export interface ExternalTarget {
     packageName: string;
     exportName: string;
@@ -27,13 +23,8 @@ function fromSpecifier(target: ImportTarget, ownModulePath: string): string {
         return target.packageName;
     }
 
-    // Computed from dirname/basename, not `path.relative(dirname(own),
-    // target.modulePath)` directly: a target modulePath can share its full
-    // string with another file's *directory* (ex: file "Website" vs
-    // directory "Website/" holding "Website/DomainsResource") - treating
-    // modulePath as a pseudo-directory in that case collapses the relative
-    // path to "". Splitting into dir+base first keeps the file/directory
-    // namespaces distinct.
+    // dir and base are split first, as the file "Website" and the directory
+    // "Website/" share a name and would otherwise resolve to ""
     const ownDir = path.posix.dirname(ownModulePath);
     const targetDir = path.posix.dirname(target.modulePath);
     const targetBase = path.posix.basename(target.modulePath);
@@ -44,37 +35,19 @@ function fromSpecifier(target: ImportTarget, ownModulePath: string): string {
     return (specifier.startsWith('.') ? specifier : `./${specifier}`) + '.js';
 }
 
-// Tracks a generated TS module's imports so generation code can reference an
-// export - either from elsewhere in the same package (an `InternalTarget`)
-// or from a dependency package like `@hyvor/sdk-core` (an `ExternalTarget`)
-// - and get back the local name to write, without duplicating imports or
-// hand-computing relative paths.
 export class TsFile {
 
-    // alias -> { target, isType }
     private imports = new Map<string, { target: ImportTarget, isType: boolean }>();
     private declaredName: string | null = null;
 
     constructor(public readonly modulePath: string) {
     }
 
-    /**
-     * Registers the name of the class/interface/enum this file's primary
-     * export is declared under, so `use()` can tell an import apart from a
-     * name collision with it.
-     */
     declareExport(name: string): void {
         this.declaredName = name;
     }
 
-    /**
-     * Registers `target` for use in this file and returns the name to
-     * reference it by in code - normally its export name, but an
-     * automatically disambiguated alias on collision. `kind: 'value'` marks
-     * a real runtime reference (ex: `new Website(...)`, `extends
-     * HyvorBaseClient`); `'type'` (the default) marks a type-only reference,
-     * which is elided from emitted JS.
-     */
+    // returns the name to use for `target`, aliased if taken. 'type' imports are written as `import type`
     use(target: ImportTarget, kind: 'type' | 'value' = 'type'): string {
         if ('modulePath' in target && target.modulePath === this.modulePath) {
             return target.exportName;
@@ -113,9 +86,9 @@ export class TsFile {
         }
 
         return Array.from(bySource.values())
-            .sort((a, b) => fromSpecifier(a.target, this.modulePath).localeCompare(fromSpecifier(b.target, this.modulePath)))
+            .sort((a, b) => compareCodePoints(fromSpecifier(a.target, this.modulePath), fromSpecifier(b.target, this.modulePath)))
             .map(({ target, items }) => {
-                const sorted = items.slice().sort((a, b) => a.exportName.localeCompare(b.exportName));
+                const sorted = items.slice().sort((a, b) => compareCodePoints(a.exportName, b.exportName));
                 const allTypes = sorted.every(item => item.isType);
                 const specifiers = sorted
                     .map(item => {

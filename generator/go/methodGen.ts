@@ -3,27 +3,18 @@ import { docLines, goExported, goParamName } from './names.ts';
 import { DtoNames } from './types.ts';
 import { CORE_IMPORT, GoFile } from './write.ts';
 
-/**
- * How a generated method reaches the transport. `request` is the call
- * expression receiving (ctx, method, path, body, opts): `c.request` on a
- * resource client's own methods, `r.client.request` on a sub-resource, and
- * `r.transport.Request` on an org resource. `requestMultipart` is the same,
- * for multipart/form-data endpoints.
- */
 export interface CallerContext {
-    receiver: string; // ex: "r *WebsiteDomainsResource"
+    receiver: string;
     request: string;
     requestMultipart: string;
 }
 
-// Go has no inline struct types for a method's query params or multipart
-// body, so each gets a generated struct of its own (ex: `PostsListQuery`,
-// `MediaUploadInput`), keyed in DtoNames by these.
+// DtoNames keys for an endpoint's query and multipart structs
 export const queryKey = (endpoint: Endpoint) => `${endpoint.httpMethod} ${endpoint.path} query`;
 export const multipartKey = (endpoint: Endpoint) => `${endpoint.httpMethod} ${endpoint.path} multipart`;
 
 function goPathParamType(param: PathParam): string {
-    switch (param.phpType) {
+    switch (param.type) {
         case 'int': return 'int';
         case 'float': return 'float64';
         case 'bool': return 'bool';
@@ -31,12 +22,7 @@ function goPathParamType(param: PathParam): string {
     }
 }
 
-/**
- * Builds the Go expression for an endpoint's request path: a plain quoted
- * literal when it has no path params, or a `fmt.Sprintf` interpolating each
- * one otherwise. String params are `url.PathEscape`d, since they can't be
- * trusted to be URL-safe as-is (ex: an email).
- */
+// ex: fmt.Sprintf("/issues/%d/send", id), with string params (ex: an email) URL-encoded
 function buildPathExpr(suffix: string, pathParams: PathParam[], file: GoFile): string {
     if (pathParams.length === 0) {
         return JSON.stringify(suffix);
@@ -123,9 +109,6 @@ export function renderMethod(
             `\treturn ${decode}`,
         ];
 
-    // the spec's summary (as the first sentence, after the method name, so
-    // it reads as Go doc) and description, then the full endpoint path - not
-    // the resource-relative suffix, which is meaningless on its own
     const summary = endpoint.summary?.trim();
     const description = endpoint.description?.trim();
     const route = `${endpoint.httpMethod} ${endpoint.path}`;

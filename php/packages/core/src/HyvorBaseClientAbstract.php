@@ -13,17 +13,7 @@ use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Base class for every product's entry-point client (`TalkClient`,
- * `PostClient`, ...). Builds the shared `Transport` from the friendly
- * constructor parameters every product client accepts, so that wiring
- * lives in one place instead of being duplicated per product.
- *
- * If `httpClient`/`requestFactory`/`streamFactory` are not given, they are
- * auto-discovered via php-http/discovery from whatever PSR-18/17
- * implementation is installed (e.g. guzzlehttp/guzzle, nyholm/psr7).
- *
- * @internal Depend on the concrete product client (e.g. `TalkClient`), not
- *  this class.
+ * @internal Use a product client (e.g. `TalkClient`) instead.
  */
 abstract class HyvorBaseClientAbstract
 {
@@ -33,8 +23,7 @@ abstract class HyvorBaseClientAbstract
         ?string $cloudApiKey = null,
         ?TokenProviderInterface $tokenProvider = null,
         /**
-         * Overrides the product URL derived from `cloudInstance` - set this
-         * for a self-hosted instance (e.g. `https://talk.example.com`).
+         * The product's URL, e.g. `https://talk.example.com` for a self-hosted instance.
          */
         ?string $productUrl = null,
         ?LoggerInterface $logger = null,
@@ -44,8 +33,7 @@ abstract class HyvorBaseClientAbstract
         int $retryMaxAttempts = 3,
         float $retryBackoffFactor = 2.0,
         /**
-         * Only relevant for hyvor.com-hosted (cloud) usage - self-hosted
-         * users should set `productUrl` instead.
+         * The instance product URLs are derived from. For a self-hosted instance, use `productUrl`.
          */
         string $cloudInstance = 'https://hyvor.com',
     ) {
@@ -65,8 +53,7 @@ abstract class HyvorBaseClientAbstract
     }
 
     /**
-     * The product slug passed to {@see TransportBuilder::build()} (e.g.
-     * `'talk'`), used to resolve the product's base URL and User-Agent.
+     * e.g. 'talk'
      */
     abstract protected function product(): string;
 }

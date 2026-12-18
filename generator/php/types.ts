@@ -1,19 +1,15 @@
 import { OpenAPIV3 } from 'openapi-types';
+import { refName } from '../schema.ts';
 import { PhpFile } from './write.ts';
 
 export interface PhpType {
-    hint: string; // native type-hint, ex: "int", "?Website", "int|string"
-    docType?: string; // more precise phpdoc type, when `hint` alone loses
-                       // information (ex: hint "array", docType "Domain[]")
+    hint: string;
+    docType?: string; // when the hint isn't precise enough, ex: "Domain[]" for "array"
 }
 
 type Schema = OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject;
 
-/**
- * Maps a class name (as it appears in a `$ref`, ex: "Website") to the FQCN
- * it's generated at, so cross-references between DTOs resolve to the right
- * import regardless of which Dto/{Base} folder each side lives in.
- */
+// schema name => FQCN
 export type DtoImportMap = Record<string, string>;
 
 export function resolveSchemaType(schema: Schema, file: PhpFile, dtoImports: DtoImportMap): PhpType {
@@ -28,20 +24,14 @@ function resolveBaseType(schema: Schema, file: PhpFile, dtoImports: DtoImportMap
     }
 
     if (schema.oneOf && schema.oneOf.length > 0) {
-        // a single-member oneOf is how the spec expresses "nullable ref"
-        // (ex: Domain.website); nullability is handled by the caller, so
-        // just unwrap to the one member's type here.
+        // a single-member oneOf is how the spec writes a nullable $ref
         if (schema.oneOf.length === 1) {
             return resolveBaseType(schema.oneOf[0], file, dtoImports);
         }
 
         const parts = schema.oneOf.map(member => resolveBaseType(member, file, dtoImports));
 
-        // PHP rejects a union with a type repeated verbatim (`array|array`,
-        // which two differently-shaped oneOf members can both map to, ex.
-        // "list of X" vs "map of X" both being native `array`) - so the
-        // native hint is deduped, while the phpdoc keeps every member's
-        // fuller type for precision.
+        // PHP rejects a repeated type in a union (ex: `array|array`), so the hint is deduped
         const hint = Array.from(new Set(parts.map(part => part.hint))).join('|');
         const docJoined = parts.map(part => part.docType ?? part.hint).join('|');
 
@@ -70,7 +60,7 @@ function resolveBaseType(schema: Schema, file: PhpFile, dtoImports: DtoImportMap
 }
 
 function resolveRef(ref: string, file: PhpFile, dtoImports: DtoImportMap): PhpType {
-    const name = ref.split('/').pop()!;
+    const name = refName(ref);
     const fqcn = dtoImports[name];
 
     if (!fqcn) {

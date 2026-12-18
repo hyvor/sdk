@@ -10,14 +10,8 @@ use ReflectionNamedType;
 use ReflectionType;
 
 /**
- * Builds JSON-shaped arrays for SDK response DTOs, filling every constructor
- * parameter not explicitly overridden with a type-appropriate default: null
- * for nullable types, '' / 0 / false / [] for scalars, the first case's
- * value for backed enums.
- *
- * This lets tests mock only the fields they actually care about instead of
- * hand-writing every property of a DTO - and re-writing it again whenever
- * the SDK adds a field.
+ * Builds a JSON-shaped array for a response DTO. Fields not in $overrides get
+ * a default: null if nullable, ''/0/false/[] for scalars, or an enum's first case.
  */
 final class DtoFixtures
 {
@@ -50,8 +44,7 @@ final class DtoFixtures
     private static function defaultFor(?ReflectionType $type): mixed
     {
         if (!$type instanceof ReflectionNamedType) {
-            // union/intersection types: null covers the common case of a
-            // nullable union; widen this if a non-nullable union comes up.
+            // a union type is assumed nullable
             return null;
         }
 

@@ -238,7 +238,7 @@ final class TransportTest extends TestCase
             $this->transport($http, retryMaxAttempts: 1)->request('GET', '/items');
             self::fail('Expected an exception.');
         } catch (RateLimitException $e) {
-            self::assertSame(5, $e->retryAfterSeconds);
+            self::assertSame(5.0, $e->retryAfterSeconds);
         }
     }
 

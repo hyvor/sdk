@@ -16,10 +16,7 @@ export function generatePhp(mode: GenerateMode, products?: Product[]) {
     for (const [product, processed] of entries) {
         const productNamespace = pascalCase(product);
         const namespaceBase = `Hyvor\\Sdk\\${productNamespace}`;
-        // PHP always nests under the product's namespace folder, even in its
-        // real package: every product shares one PSR-4 root (`Hyvor\Sdk\`),
-        // so `packages/talk/src/Talk/...` is what makes `Hyvor\Sdk\Talk\...`
-        // resolve - see php/packages/*/composer.json.
+        // every product shares the `Hyvor\Sdk\` PSR-4 root, so its classes go in src/{Product}
         const outDir = path.join(resolveOutDir('php', product, mode), productNamespace);
         const config = PRODUCT_CONFIG[product];
 

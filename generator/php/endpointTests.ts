@@ -1,5 +1,5 @@
-import { pascalCase } from '../helpers.ts';
-import { Endpoint, isIdFromApiKey, ProcessedSchema, ProductConfig } from '../schema.ts';
+import { compareCodePoints, pascalCase } from '../helpers.ts';
+import { Endpoint, ProcessedSchema, ProductConfig } from '../schema.ts';
 import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor, sampleResourceId } from '../testSamples.ts';
 import { DtoImportMap } from './types.ts';
 
@@ -27,7 +27,7 @@ export function generateEndpointsTestFile(
         return fqcn.split('\\').pop()!;
     };
 
-    const resource = isIdFromApiKey(config)
+    const resource = config.scope === 'key'
         ? `$c->${processed.selfGroupName}(headers: ['${config.headerName}' => (string) self::ID])`
         : `$c->${processed.selfGroupName}(self::ID)`;
     const rows: Array<{ label: string, target: string, endpoint: Endpoint, org: boolean }> = [
@@ -48,7 +48,7 @@ export function generateEndpointsTestFile(
     const lines = rows.map(row => {
         const { endpoint } = row;
         const args = [
-            ...endpoint.pathParams.map(param => (param.phpType === 'int' ? String(SAMPLE_ID) : `'${SAMPLE_PATH_STRING}'`)),
+            ...endpoint.pathParams.map(param => (param.type === 'int' ? String(SAMPLE_ID) : `'${SAMPLE_PATH_STRING}'`)),
             ...(endpoint.requestSchemaName ? [renderSample(sampleFor(registry[endpoint.requestSchemaName], registry), short)] : []),
             ...(endpoint.multipartSchema ? [renderSample(sampleFor(endpoint.multipartSchema, registry), short)] : []),
         ];
@@ -66,11 +66,11 @@ export function generateEndpointsTestFile(
     });
 
     const resourcePrefix = config.scope === 'path' ? `'${config.pathPrefix}/' . self::ID` : `''`;
-    const headerAssertion = config.scope === 'header'
+    const headerAssertion = config.scope !== 'path'
         ? [`        self::assertSame($org ? '' : (string) self::ID, $request->getHeaderLine('${config.headerName}'));`]
         : [];
 
-    const useLines = [...uses].sort((a, b) => a.localeCompare(b)).map(fqcn => `use ${fqcn};`);
+    const useLines = [...uses].sort(compareCodePoints).map(fqcn => `use ${fqcn};`);
 
     return [
         '<?php',

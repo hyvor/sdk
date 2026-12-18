@@ -1,5 +1,5 @@
 /**
- * Base class for all errors returned by the Hyvor API.
+ * Base class of every API error.
  */
 export abstract class HyvorApiException extends Error {
     constructor(
@@ -14,37 +14,35 @@ export abstract class HyvorApiException extends Error {
 }
 
 /**
- * Generic fallback for API error responses that don't map to a more
- * specific exception type.
+ * Thrown for an error status with no more specific exception.
  */
 export class ApiException extends HyvorApiException {
 }
 
 /**
- * Thrown when the API rejects the request's credentials (HTTP 401/403), or
- * when no credentials are configured at all.
+ * Thrown for HTTP 401/403, or when no credentials are configured.
  */
 export class AuthenticationException extends HyvorApiException {
 }
 
 /**
- * Thrown when the requested resource does not exist (HTTP 404).
+ * Thrown for HTTP 404.
  */
 export class NotFoundException extends HyvorApiException {
 }
 
 /**
- * Thrown when the API responds with a server error (HTTP 5xx).
+ * Thrown for HTTP 5xx.
  */
 export class ServerErrorException extends HyvorApiException {
 }
 
 /**
- * Thrown when the API rejects a request due to invalid input (HTTP 422).
+ * Thrown for HTTP 422.
  */
 export class ValidationFailedException extends HyvorApiException {
     /**
-     * @param errors Field name => list of error messages.
+     * @param errors field name => error messages
      */
     constructor(
         message: string,
@@ -56,7 +54,7 @@ export class ValidationFailedException extends HyvorApiException {
 }
 
 /**
- * Thrown when the API rate limit has been exceeded (HTTP 429).
+ * Thrown for HTTP 429.
  */
 export class RateLimitException extends HyvorApiException {
     constructor(
@@ -69,9 +67,7 @@ export class RateLimitException extends HyvorApiException {
 }
 
 /**
- * Thrown when a request could not be sent at all (connection failure,
- * timeout, DNS error, etc), as opposed to the server returning an error
- * status.
+ * Thrown when a request couldn't be sent (connection failure, timeout, ...).
  */
 export class NetworkException extends HyvorApiException {
     constructor(message: string, options?: { cause?: unknown }) {

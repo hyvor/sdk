@@ -11,10 +11,6 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Shared helpers for Relay tests: a preconfigured client and a JSON response
- * helper, so each test file doesn't have to redefine the auth/http wiring.
- */
 abstract class RelayTestCase extends TestCase
 {
     protected function client(FakeHttpClient $httpClient, int $retryMaxAttempts = 3): RelayClient

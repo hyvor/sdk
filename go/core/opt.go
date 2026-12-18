@@ -2,9 +2,8 @@ package core
 
 import "encoding/json"
 
-// Opt is an optional field of a request Input DTO. Its zero value leaves the
-// field out of the request, NewOpt (or String, Int, Float, Bool) sets it, so
-// a zero value like false or 0 can still be sent, and Null sends null:
+// Opt is an optional request field. Unset, it isn't sent. Set it with String,
+// Int, Float, Bool or NewOpt (zero values included), or send null with Null:
 //
 //	talk.CreateWebsiteInput{Name: "My Blog", Domain: "blog.example.com", StartTrial: core.Bool(false)}
 type Opt[T any] struct {
@@ -38,8 +37,7 @@ func Float(v float64) Opt[float64] { return NewOpt(v) }
 
 func Bool(v bool) Opt[bool] { return NewOpt(v) }
 
-// IsZero reports whether the field is left out of the request (used by
-// encoding/json's omitzero).
+// IsZero reports whether the field is unset, for omitzero.
 func (o Opt[T]) IsZero() bool {
 	return o.state == optOmitted
 }

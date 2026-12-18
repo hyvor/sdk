@@ -1,15 +1,10 @@
 import { OpenAPIV3 } from 'openapi-types';
+import { refName } from '../schema.ts';
 import { TsFile } from './write.ts';
 
 type Schema = OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject;
 
-/**
- * Maps a schema name (as it appears in a `$ref`, ex: "WebsiteObject", or a
- * request Input schema, ex: "CreateWebsiteInput") to where its DTO is
- * generated (module path, ex: "Dto") and the name it's exported under (ex:
- * "Website" - the "Object" suffix stripped, see `dtoClassName`), so
- * cross-references between DTOs resolve to the right import.
- */
+// schema name => where its DTO is exported from
 export type DtoImportMap = Record<string, { modulePath: string, exportName: string }>;
 
 export function resolveSchemaType(schema: Schema, file: TsFile, dtoImports: DtoImportMap): string {
@@ -23,10 +18,12 @@ function resolveBaseType(schema: Schema, file: TsFile, dtoImports: DtoImportMap)
         return resolveRef(schema.$ref, file, dtoImports);
     }
 
+    if (schema.enum) {
+        return schema.enum.map(value => (typeof value === 'string' ? `'${value}'` : String(value))).join(' | ');
+    }
+
     if (schema.oneOf && schema.oneOf.length > 0) {
-        // a single-member oneOf is how the spec expresses "nullable ref"
-        // (ex: Domain.website); nullability is handled by the caller, so
-        // just unwrap to the one member's type here.
+        // a single-member oneOf is how the spec writes a nullable $ref
         if (schema.oneOf.length === 1) {
             return resolveBaseType(schema.oneOf[0], file, dtoImports);
         }
@@ -60,14 +57,13 @@ function resolveBaseType(schema: Schema, file: TsFile, dtoImports: DtoImportMap)
     }
 }
 
-// a union or nullable item type needs parens before appending `[]`
-// (ex: "(Foo | null)[]", not "Foo | null[]")
+// ex: "(Foo | null)[]", not "Foo | null[]"
 function wrapArrayItem(type: string): string {
     return type.includes('|') ? `(${type})` : type;
 }
 
 function resolveRef(ref: string, file: TsFile, dtoImports: DtoImportMap): string {
-    const name = ref.split('/').pop()!;
+    const name = refName(ref);
     const target = dtoImports[name];
 
     if (!target) {

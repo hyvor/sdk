@@ -1,3 +1,8 @@
+// not localeCompare, so the output doesn't depend on the machine's locale
+export function compareCodePoints(a: string, b: string): number {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function pascalCase(word: string): string {
     return word
         .split(/[^a-zA-Z0-9]+/)
@@ -6,16 +11,12 @@ export function pascalCase(word: string): string {
         .join('');
 }
 
-// ex: "api_key" => "apiKey" - used by the TS generator for property names
-// (group tags are snake_case in the OpenAPI specs; TS convention is camelCase).
 export function camelCase(word: string): string {
     const pascal = pascalCase(word);
     return pascal.charAt(0).toLowerCase() + pascal.slice(1);
 }
 
-// ex: "send.recipient.accepted" => "SEND_RECIPIENT_ACCEPTED", "gpt-5.6-luna" =>
-// "GPT_5_6_LUNA" - PHP and TS enum case names can only contain letters,
-// digits and underscores, and can't start with a digit.
+// ex: "send.recipient.accepted" => "SEND_RECIPIENT_ACCEPTED", "5m" => "_5M"
 export function enumKey(value: string): string {
     const key = value.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
     return /^[0-9]/.test(key) ? `_${key}` : key;

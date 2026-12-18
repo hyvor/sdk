@@ -1,36 +1,24 @@
 import { camelCase, pascalCase } from '../helpers.ts';
-import { EndpointsGroup, ProcessedSchema, ProductConfig, isIdFromApiKey, resourceIdParam } from '../schema.ts';
+import { EndpointsGroup, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { TsFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
 import { CLIENT_CALLER, renderMethod, SELF_CALLER, TRANSPORT_CALLER } from './methodGen.ts';
 import { GeneratedFile } from './dto.ts';
 import { core } from './core.ts';
 
-// org endpoints address their full path directly - there's no per-instance
-// resource client to route the request path through.
 const IDENTITY_WRAP = (pathExpr: string) => pathExpr;
 
 function subresourceClassName(group: EndpointsGroup): string {
     return `${pascalCase(group.name)}Resource`;
 }
 
-// group tags are snake_case in the OpenAPI specs (ex: "sending_profile");
-// exposed as camelCase properties, per TS/JS convention. `reserved` is the
-// resource client's own fixed member names (transport, apiKey, headers,
-// path, request, the {resource}Id param) - a group whose camelCase name
-// collides with one (ex: Post's "api_key" group vs. the fixed `apiKey`
-// constructor param) instead uses its full class name, camelCased
-// ("apiKeyResource"), which is guaranteed distinct.
+// a group named like one of the resource client's own members (ex: Post's
+// "api_key" vs `apiKey`) uses its class name instead ("apiKeyResource")
 export function subresourcePropName(group: EndpointsGroup, reserved: ReadonlySet<string> = new Set()): string {
     const camel = camelCase(group.name);
     return reserved.has(camel) ? camelCase(subresourceClassName(group)) : camel;
 }
 
-/**
- * Generates `Org.ts` (one property per org resource group) and the org
- * resource group classes it wires up (`Org/{Name}Resource.ts`).
- * Accessible via `client.org.{group}`.
- */
 export function generateOrgFiles(
     processed: ProcessedSchema,
     dtoImports: DtoImportMap,
@@ -103,23 +91,10 @@ function generateOrgResourceFile(group: EndpointsGroup, dtoImports: DtoImportMap
     return { relativePath: `${modulePath}.ts`, content: file.render(body) };
 }
 
-export function resourceReservedMembers(idParam: string): ReadonlySet<string> {
-    return new Set(['transport', 'apiKey', 'headers', 'path', 'request', idParam]);
+export function resourceReservedMembers(idParam: string | null): ReadonlySet<string> {
+    return new Set(['transport', 'apiKey', 'headers', 'path', 'request', ...(idParam ? [idParam] : [])]);
 }
 
-/**
- * Generates `{Resource}.ts` (ex: `Website.ts`, `Newsletter.ts`) - the entry
- * point returned by `client.{resource}(id)`. It owns `path()`/`request()`
- * (so headers/apiKey don't need to be threaded through every sub-resource),
- * exposes the "self" group's endpoints (ex: `delete()`) directly, and holds
- * one property per remaining resource group, each generated into
- * `{Resource}/{Name}Resource.ts`.
- *
- * How the resource ID actually reaches the API is product-specific (see
- * {@link ProductConfig}): for a 'path'-scoped product it's folded into
- * `path()`'s prefix; for a 'header'-scoped one, `path()` is a no-op and the
- * ID travels as a header merged into every request instead.
- */
 export function generateResourceFiles(
     processed: ProcessedSchema,
     dtoImports: DtoImportMap,
@@ -134,16 +109,14 @@ export function generateResourceFiles(
 
     const clientClassName = pascalCase(resourceName);
     const id = resourceIdParam(config);
-    const idParam = id.name;
-    const idFromApiKey = isIdFromApiKey(config);
-    const resourceArg = idFromApiKey ? 'apiKey' : idParam;
+    const resourceArg = id?.name ?? 'apiKey';
 
     const clientFile = new TsFile(clientClassName);
     clientFile.declareExport(clientClassName);
     const transportType = clientFile.use(core('Transport'), 'type');
     const requestOptionsType = clientFile.use(core('RequestOptions'), 'type');
 
-    const reservedMembers = resourceReservedMembers(idParam);
+    const reservedMembers = resourceReservedMembers(id?.name ?? null);
     const subProps: string[] = [];
     const subAssigns: string[] = [];
     const subPropNames = new Map<EndpointsGroup, string>();
@@ -166,16 +139,17 @@ export function generateResourceFiles(
     let pathMethodBody: string;
     let requestHeadersExpr: string;
 
-    if (idFromApiKey) {
+    if (config.scope === 'key') {
         pathMethodBody = '        return suffix;';
         requestHeadersExpr = 'this.headers';
     } else if (config.scope === 'header') {
         extraFields.push('    private readonly resourceHeaders: Record<string, string>;');
-        extraCtorLines.push(`        this.resourceHeaders = { '${config.headerName}': String(${idParam}), ...headers };`, '');
+        extraCtorLines.push(`        this.resourceHeaders = { '${config.headerName}': String(${resourceIdParam(config).name}), ...headers };`, '');
         pathMethodBody = '        return suffix;';
         requestHeadersExpr = 'this.resourceHeaders';
     } else {
-        const idExpr = id.stringOnly ? `encodeURIComponent(this.${idParam})` : `this.${idParam}`;
+        const { name, stringOnly } = resourceIdParam(config);
+        const idExpr = stringOnly ? `encodeURIComponent(this.${name})` : `this.${name}`;
         pathMethodBody = `        return \`${config.pathPrefix}/\${${idExpr}}\${suffix}\`;`;
         requestHeadersExpr = 'this.headers';
     }
@@ -195,7 +169,7 @@ export function generateResourceFiles(
         '',
         '    constructor(',
         `        readonly transport: ${transportType},`,
-        ...(idFromApiKey ? [] : [`        private readonly ${idParam}: ${id.stringOnly ? 'string' : 'number | string'},`]),
+        ...(id ? [`        private readonly ${id.name}: ${id.stringOnly ? 'string' : 'number | string'},`] : []),
         '        private readonly apiKey: string | null = null,',
         '        private readonly headers: Record<string, string> = {},',
         '    ) {',

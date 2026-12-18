@@ -1,6 +1,6 @@
 import type { RetrySendInput, Send, SendContent, SendEmailInput, SendRecipientStatus, SendsRetryResponse, SendsSendResponse } from '../Dto.js';
 import type { Project } from '../Project.js';
-import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
+import { type RequestOptions, buildQueryString } from '@hyvor/sdk-core';
 
 /**
  * `client.project(apiKey).sends`

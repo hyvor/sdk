@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Auth;
 
 /**
- * Returns a fixed, pre-obtained token (e.g. a JWT issued by an internal
- * integration) on every call.
+ * Always returns the same token.
  */
 final class StaticTokenProvider implements TokenProviderInterface
 {

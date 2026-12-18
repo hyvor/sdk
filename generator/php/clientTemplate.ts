@@ -1,5 +1,5 @@
 import { pascalCase } from '../helpers.ts';
-import { PRODUCT_CONFIG, Product, isIdFromApiKey, resourceIdParam } from '../schema.ts';
+import { PRODUCT_CONFIG, Product, resourceIdParam } from '../schema.ts';
 import { PhpFile } from './write.ts';
 import { GeneratedFile } from './dto.ts';
 
@@ -10,12 +10,6 @@ const REQUEST_FACTORY_FQCN = 'Psr\\Http\\Message\\RequestFactoryInterface';
 const STREAM_FACTORY_FQCN = 'Psr\\Http\\Message\\StreamFactoryInterface';
 const LOGGER_FQCN = 'Psr\\Log\\LoggerInterface';
 
-/**
- * The product entry-point client (ex: `TalkClient`) is hand-shaped, not
- * schema-derived: it's just the friendly `HyvorBaseClientAbstract` wiring
- * plus an `$org` property and a `{resourceName}()` factory for the resource
- * client - both fixed regardless of what the OpenAPI spec's endpoints are.
- */
 export function generateProductClientFile(
     product: string,
     namespaceBase: string,
@@ -28,8 +22,8 @@ export function generateProductClientFile(
     const resourceClientClassName = resourcePascal;
     const config = PRODUCT_CONFIG[product as Product];
     const id = resourceIdParam(config);
-    const idType = id.stringOnly ? 'string' : 'int|string';
-    const idFromApiKey = isIdFromApiKey(config);
+    const idType = id?.stringOnly ? 'string' : 'int|string';
+    const idArg = id ? `$${id.name}, ` : '';
 
     const file = new PhpFile(namespaceBase);
     file.declareClass(clientClassName);
@@ -53,9 +47,7 @@ export function generateProductClientFile(
         ' *',
         ' * // resource-level access, via a per-product API key, no client-level auth needed',
         ` * $client = new ${clientClassName}();`,
-        idFromApiKey
-            ? ` * $${resourceName} = $client->${resourceName}('your-product-api-key');`
-            : ` * $${resourceName} = $client->${resourceName}($${id.name}, 'your-product-api-key');`,
+        ` * $${resourceName} = $client->${resourceName}(${idArg}'your-product-api-key');`,
         ' *',
         ' * // self-hosted: point directly at your own instance instead of *.hyvor.com',
         ` * $client = new ${clientClassName}(tokenProvider: $yourTokenProvider, productUrl: 'https://${product}.example.com');`,
@@ -105,27 +97,24 @@ export function generateProductClientFile(
         '    /**',
         `     * Resource-level access to a single ${resourceName}.`,
         '     *',
-        ...(idFromApiKey ? [
-            '     * @param string|null $apiKey A resource-level API key, which also',
-            `     *  identifies the ${resourceName}. If omitted, the client's org-level auth`,
-            `     *  is used instead, and \`${config.headerName}\` must be set in $headers.`,
-        ] : [
+        ...(id ? [
             `     * @param ${idType} $${id.name} ${id.description}`,
             '     * @param string|null $apiKey A resource-level API key scoped to this',
             `     *  ${resourceName}. If omitted, the client's org-level auth is used instead.`,
-        ]),
+        ] : []),
+        ...(config.scope === 'key' ? [
+            '     * @param string|null $apiKey A resource-level API key, which also',
+            `     *  identifies the ${resourceName}. If omitted, the client's org-level auth`,
+            `     *  is used instead, and \`${config.headerName}\` must be set in $headers.`,
+        ] : []),
         '     * @param array<string, string> $headers Default headers merged into',
         '     *  every request made through the returned client (and its',
         '     *  sub-resources). Can be overridden per-call via',
         '     *  `RequestOptions::$headers`.',
         '     */',
-        idFromApiKey
-            ? `    public function ${resourceName}(?string $apiKey = null, array $headers = []): ${resourceClientClassName}`
-            : `    public function ${resourceName}(${idType} $${id.name}, ?string $apiKey = null, array $headers = []): ${resourceClientClassName}`,
+        `    public function ${resourceName}(${id ? `${idType} $${id.name}, ` : ''}?string $apiKey = null, array $headers = []): ${resourceClientClassName}`,
         '    {',
-        idFromApiKey
-            ? `        return new ${resourceClientClassName}($this->transport, $apiKey, $headers);`
-            : `        return new ${resourceClientClassName}($this->transport, $${id.name}, $apiKey, $headers);`,
+        `        return new ${resourceClientClassName}($this->transport, ${idArg}$apiKey, $headers);`,
         '    }',
         '}',
     ].join('\n');

@@ -1,5 +1,5 @@
 import { enumKey, pascalCase } from '../helpers.ts';
-import { Endpoint, isIdFromApiKey, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
+import { Endpoint, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath, sampleFor, sampleResourceId } from '../testSamples.ts';
 import { resourceReservedMembers, subresourcePropName } from './resources.ts';
 import { DtoImportMap } from './types.ts';
@@ -15,7 +15,7 @@ export function generateEndpointsTestFile(
     const resourceName = processed.selfGroupName;
     const registry = { ...processed.requests, ...processed.responses };
     const enumImports = new Set<string>();
-    const reserved = resourceReservedMembers(resourceIdParam(config).name);
+    const reserved = resourceReservedMembers(resourceIdParam(config)?.name ?? null);
 
     const rows: Array<{ label: string, target: string, endpoint: Endpoint, org: boolean }> = [
         ...processed.endpoints.resource.flatMap(group => group.endpoints.map(endpoint => {
@@ -38,7 +38,7 @@ export function generateEndpointsTestFile(
     const lines = rows.map(row => {
         const { endpoint } = row;
         const args = [
-            ...endpoint.pathParams.map(param => (param.phpType === 'int' ? String(SAMPLE_ID) : `'${SAMPLE_PATH_STRING}'`)),
+            ...endpoint.pathParams.map(param => (param.type === 'int' ? String(SAMPLE_ID) : `'${SAMPLE_PATH_STRING}'`)),
             ...(endpoint.requestSchemaName ? [render(sampleFor(registry[endpoint.requestSchemaName], registry))] : []),
             ...(endpoint.multipartSchema ? [render(sampleFor(endpoint.multipartSchema, registry))] : []),
         ];
@@ -55,7 +55,7 @@ export function generateEndpointsTestFile(
     });
 
     const resourcePrefix = config.scope === 'path' ? `\`${config.pathPrefix}/\${ID}\`` : `''`;
-    const headerAssertion = config.scope === 'header'
+    const headerAssertion = config.scope !== 'path'
         ? [`        expect(request.headers['${config.headerName}']).toBe(org ? undefined : String(ID));`]
         : [];
 
@@ -77,7 +77,7 @@ export function generateEndpointsTestFile(
         '}',
         '',
         `const ID = ${sampleResourceId(config)};`,
-        `const ${resourceName} = (c: ${clientClass}) => c.${resourceName}(${isIdFromApiKey(config) ? `null, { '${config.headerName}': String(ID) }` : 'ID'});`,
+        `const ${resourceName} = (c: ${clientClass}) => c.${resourceName}(${config.scope === 'key' ? `null, { '${config.headerName}': String(ID) }` : 'ID'});`,
         '',
         'const cases: EndpointCase[] = [',
         ...lines,

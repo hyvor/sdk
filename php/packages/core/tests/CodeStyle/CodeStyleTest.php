@@ -7,15 +7,8 @@ namespace Hyvor\Sdk\Tests\CodeStyle;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Runs PHP_CodeSniffer against every package's `src/` and `tests/`
- * directories, using the shared ruleset at the monorepo root
- * (`phpcs.xml.dist`), so a style violation fails the test suite instead of
- * relying on a separate CI job to catch it.
- *
- * Only runs inside the hyvor/sdk monorepo, where the root ruleset and
- * sibling packages are available: a standalone install of this package
- * (see `.github/workflows/php-publish.yml`) doesn't carry the monorepo
- * root, so the test skips itself there instead of failing.
+ * Runs PHP_CodeSniffer with the root phpcs.xml.dist. Skipped outside the
+ * monorepo, where the ruleset isn't available.
  */
 final class CodeStyleTest extends TestCase
 {

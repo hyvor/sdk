@@ -7,9 +7,8 @@ import (
 	"strings"
 )
 
-// QueryString builds a request path's query string (ex:
-// "?limit=10&tags[]=a&tags[]=b") from an endpoint's generated Query struct,
-// skipping unset fields.
+// QueryString builds a query string (ex: "?limit=10&tags[]=a") from a Query
+// struct, skipping unset fields.
 func QueryString(query any) string {
 	var pairs []string
 
@@ -33,8 +32,6 @@ func escape(s string) string {
 	return strings.ReplaceAll(url.QueryEscape(s), "+", "%20")
 }
 
-// eachField calls fn with each field of a generated struct, named by its
-// json tag, unwrapping Opt fields and skipping unset ones.
 func eachField(v any, fn func(name string, value reflect.Value)) {
 	value := reflect.ValueOf(v)
 

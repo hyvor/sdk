@@ -16,13 +16,10 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 
 /**
- * Executes API requests: builds the HTTP request, authenticates it, retries
- * on transient failures with exponential backoff, and maps error responses
- * to typed exceptions.
+ * Sends API requests, retrying on 429, 5xx and network errors.
  *
  * @internal
  */
@@ -70,25 +67,6 @@ final class Transport
     }
 
     /**
-     * Normalizes a request DTO to a JSON-ready array. Null properties are
-     * skipped: throughout the Console API, a null field on a request means
-     * "leave unchanged" (updates) or "no filter" (list queries), and API
-     * keys created before a field existed should not have it reset by an
-     * SDK upgrade that merely adds the property.
-     *
-     * @return array<mixed>
-     */
-    public function normalize(object $data): array
-    {
-        /** @var array<mixed> $normalized */
-        $normalized = $this->serializer->normalize($data, null, [
-            AbstractObjectNormalizer::SKIP_NULL_VALUES => true,
-        ]);
-
-        return $normalized;
-    }
-
-    /**
      * @param array<mixed>|null $jsonBody
      * @param array<string, string> $extraHeaders
      * @return array<mixed>
@@ -110,9 +88,6 @@ final class Transport
     }
 
     /**
-     * Sends a `multipart/form-data` request, for endpoints that accept file
-     * uploads (e.g. `POST /media/image`).
-     *
      * @param array<string, scalar|null> $fields
      * @param array<string, UploadedFile|null> $files
      * @param array<string, string> $extraHeaders
@@ -146,22 +121,18 @@ final class Transport
         $maxAttempts = max(1, $options->retryMaxAttempts ?? $this->defaultRetryMaxAttempts);
         $backoffFactor = $options->retryBackoffFactor ?? $this->defaultRetryBackoffFactor;
 
-        $lastException = null;
-
-        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+        for ($attempt = 1;; $attempt++) {
             $request = $buildRequest();
 
             try {
                 $response = $this->send($request);
             } catch (ClientExceptionInterface $e) {
-                $lastException = new NetworkException($e->getMessage(), $e);
-
                 if ($attempt < $maxAttempts) {
                     $this->waitBeforeRetry($attempt, $backoffFactor, null, $e->getMessage());
                     continue;
                 }
 
-                throw $lastException;
+                throw new NetworkException($e->getMessage(), $e);
             }
 
             if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
@@ -171,15 +142,12 @@ final class Transport
             $exception = ErrorMapper::fromResponse($response, $request);
 
             if (ErrorMapper::isRetryable($response->getStatusCode()) && $attempt < $maxAttempts) {
-                $lastException = $exception;
                 $this->waitBeforeRetry($attempt, $backoffFactor, $response, $exception->getMessage());
                 continue;
             }
 
             throw $exception;
         }
-
-        throw $lastException;
     }
 
     /**
@@ -242,10 +210,6 @@ final class Transport
             ->withHeader('Accept', 'application/json')
             ->withHeader('User-Agent', $this->userAgent);
 
-        // $extraHeaders carries structural headers (client-level default
-        // headers from TalkClient::website(), and endpoint-specific ones
-        // like X-ID-Type); $options->headers is the caller's per-call
-        // override and is applied last so it always wins.
         foreach ([...$extraHeaders, ...($options->headers ?? [])] as $name => $value) {
             $request = $request->withHeader($name, $value);
         }
@@ -282,8 +246,8 @@ final class Transport
         }
 
         throw new AuthenticationException(
-            'No credentials configured. Provide a cloudApiKey/tokenProvider to HyvorClient, '
-            . 'or pass a resource-level API key when accessing the resource (e.g. $client->talk->website($id, $apiKey)).',
+            'No credentials configured. Provide a cloudApiKey/tokenProvider to the client, '
+            . 'or pass a resource-level API key when accessing the resource (e.g. $talk->website($id, $apiKey)).',
         );
     }
 
@@ -319,9 +283,9 @@ final class Transport
 
     private function computeBackoffDelayMs(int $attempt, float $backoffFactor, ?ResponseInterface $response): int
     {
-        $retryAfter = $response?->getHeaderLine('retry-after');
-        if ($retryAfter !== null && $retryAfter !== '' && is_numeric($retryAfter)) {
-            return (int) $retryAfter * 1000;
+        $retryAfter = $response !== null ? ErrorMapper::retryAfterSeconds($response) : null;
+        if ($retryAfter !== null) {
+            return (int) round($retryAfter * 1000);
         }
 
         return (int) (self::BASE_RETRY_DELAY_MS * ($backoffFactor ** ($attempt - 1)));

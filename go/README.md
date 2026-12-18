@@ -64,8 +64,8 @@ client, err := relay.NewClient()
 project := client.Project(core.WithAPIKey("your-project-api-key"))
 
 sent, err := project.Sends.Send(ctx, relay.SendEmailInput{
-    From:    map[string]string{"email": "hello@example.com"},
-    To:      []map[string]string{{"email": "user@example.com"}},
+    From:    relay.AddressInput{Email: "hello@example.com", Name: core.String("Hello")},
+    To:      []relay.AddressInput{{Email: "user@example.com"}},
     Subject: core.String("Welcome"),
 })
 
@@ -122,8 +122,7 @@ In a response struct, a field the API may return as `null` is a pointer. Free-fo
 decode the alternate JSON forms the API may send them in.
 
 Go has no union types, so a field the API accepts in several forms uses the richest one: ex: Relay's
-`SendEmailInput.From` is an address object (`map[string]string{"email": ..., "name": ...}`), and
-`To` a list of them.
+`SendEmailInput.From` is a `relay.AddressInput`, and `To` a list of them.
 
 ### Org-level endpoints
 

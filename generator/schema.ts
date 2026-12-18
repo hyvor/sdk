@@ -3,22 +3,15 @@ import { OpenAPIV3 } from 'openapi-types';
 import { pascalCase } from './helpers.ts';
 
 /**
- * How a product's resource-level API scopes requests to one instance of its
- * resource (ex: one website, one newsletter):
- *  - 'path': the ID is a URL path segment (Talk: `/{websiteId}/domains`).
- *    The path placeholder is `{resourceName}Id` unless `pathParam` names
- *    another one (Blogs: `/{subdomain}/posts`), and the ID is an integer
- *    unless `idType` says otherwise (a Blogs subdomain is a string).
- *  - 'header': the ID travels in a request header instead, and every
- *    resource-scoped path is already complete on its own (Post:
- *    `/newsletter`, with `X-Newsletter-Id` set). With `idFromApiKey`, the
- *    resource is found from its API key, so no ID is taken (Relay:
- *    `project('api-key')`). With org-level auth, the header is set as a
- *    custom header instead.
+ * How resource endpoints know which resource to act on:
+ *  - 'path': the ID is in the URL (Talk: `/{websiteId}/domains`, Blogs: `/{subdomain}/posts`).
+ *  - 'header': the ID is sent in a header (Post: `X-Newsletter-Id`).
+ *  - 'key': the API key identifies the resource, so no ID is taken (Relay).
  */
 export type ProductConfig =
     | { resourceName: string, scope: 'path', pathPrefix: string, pathParam?: string, idType?: 'int' | 'string' }
-    | { resourceName: string, scope: 'header', headerName: string, idFromApiKey?: boolean };
+    | { resourceName: string, scope: 'header', headerName: string }
+    | { resourceName: string, scope: 'key', headerName: string };
 
 export const PRODUCT_CONFIG = {
     talk: {
@@ -33,9 +26,8 @@ export const PRODUCT_CONFIG = {
     },
     relay: {
         resourceName: 'project',
-        scope: 'header',
+        scope: 'key',
         headerName: 'X-Project-Id',
-        idFromApiKey: true,
     },
     blogs: {
         resourceName: 'blog',
@@ -48,11 +40,20 @@ export const PRODUCT_CONFIG = {
 
 export type Product = keyof typeof PRODUCT_CONFIG;
 
-export function isIdFromApiKey(config: ProductConfig): config is Extract<ProductConfig, { scope: 'header' }> & { idFromApiKey: true } {
-    return config.scope === 'header' && config.idFromApiKey === true;
+export interface ResourceIdParam {
+    name: string,
+    stringOnly: boolean,
+    description: string,
 }
 
-export function resourceIdParam(config: ProductConfig): { name: string, stringOnly: boolean, description: string } {
+/** null for a 'key' product, which takes no ID. */
+export function resourceIdParam(config: Exclude<ProductConfig, { scope: 'key' }>): ResourceIdParam;
+export function resourceIdParam(config: ProductConfig): ResourceIdParam | null;
+export function resourceIdParam(config: ProductConfig): ResourceIdParam | null {
+    if (config.scope === 'key') {
+        return null;
+    }
+
     if (config.scope === 'path' && config.pathParam) {
         return {
             name: config.pathParam,
@@ -73,51 +74,44 @@ export interface ProcessedSchema {
         org: EndpointsGroup[],
         resource: EndpointsGroup[]
     },
-    // the resource group whose name matches the product's resourceName (ex:
-    // "website"): its endpoints attach directly to the resource client
-    // (WebsiteClient) instead of becoming a sub-resource class + property.
+    // the group named after the resource (ex: "website"), whose endpoints go on the resource client itself
     selfGroupName: string,
-    requests: Record<string, OpenAPIV3.SchemaObject>, // CreateWebsiteInput => schema
-    // WebsiteObject => schema (also holds enum schemas, ex: UserRole) - plus
-    // one synthesized entry per endpoint whose response is an inline object (`properties`)
+    requests: Record<string, OpenAPIV3.SchemaObject>,
+    // also holds enums, and inline responses under a made-up name
     responses: Record<string, OpenAPIV3.SchemaObject>
 }
 
 export interface EndpointsGroup {
-    name: string, // taken verbatim from the endpoint's `group:{name}` tag
+    name: string, // from the `group:{name}` tag
     endpoints: Endpoint[],
 }
 
 export interface PathParam {
-    name: string, // ex: "id", "email"
-    phpType: string, // ex: "int", "string"
+    name: string,
+    type: 'int' | 'float' | 'bool' | 'string',
 }
 
 export interface QueryParam {
-    name: string, // ex: "limit", or "extensions" for a spec "extensions[]" list
+    name: string, // without the `[]` of a list param
     schema: OpenAPIV3.SchemaObject,
     required: boolean,
 }
 
 export interface Endpoint {
-    httpMethod: string, // GET, POST, ... - the actual HTTP verb sent on the wire
-    methodName: string, // taken verbatim from the `method:{name}` tag - the generated PHP method's name
-    summary: string | null, // the operation's OpenAPI `summary`, if any
-    description: string | null, // the operation's OpenAPI `description`, if any
-    path: string, // full path, ex: "/api/console/v1/{websiteId}/domains"
-    suffix: string, // path used in generated code: for 'path'-scope products,
-                     // relative to the resource ID (ex: "/domains"); for
-                     // 'header'-scope products and org endpoints, the full
-                     // path. May still contain other path params (ex:
-                     // "/issues/{id}/send") - see `pathParams`.
-    pathParams: PathParam[], // path params in `suffix` other than the
-                              // resource-scoping ID, in order of appearance
+    httpMethod: string,
+    methodName: string, // from the `method:{name}` tag
+    summary: string | null,
+    description: string | null,
+    path: string,
+    // the path after the resource ID for 'path' products (ex: "/domains"), the full path otherwise
+    suffix: string,
+    pathParams: PathParam[], // not including the resource ID
     queryParams: QueryParam[],
-    requestSchemaName: string | null, // ex: "CreateWebsiteInput"
-    multipartSchema: OpenAPIV3.SchemaObject | null, // a `multipart/form-data` body's fields; `format: binary` ones are files
+    requestSchemaName: string | null,
+    multipartSchema: OpenAPIV3.SchemaObject | null, // `format: binary` fields are files
     response: {
         shape: 'object' | 'list' | 'raw' | 'void',
-        className: string | null, // ex: "WebsiteObject", set only for 'object'/'list'
+        className: string | null, // only for 'object' and 'list'
     },
 }
 
@@ -132,9 +126,8 @@ export function refName(ref: string): string {
     return parts[parts.length - 1];
 }
 
-// PHP keywords: illegal as a class/enum name. A stripped DTO name landing on
-// one (ex: "ListObject" => "List") keeps its "Object" suffix instead.
-const PHP_RESERVED_WORDS = new Set([
+// a DTO name that would be a PHP or TS keyword without "Object" (ex: "List") keeps the suffix
+const RESERVED_WORDS = new Set([
     'abstract', 'and', 'array', 'as', 'break', 'callable', 'case', 'catch', 'class', 'clone', 'const', 'continue',
     'declare', 'default', 'die', 'do', 'echo', 'else', 'elseif', 'empty', 'enddeclare', 'endfor', 'endforeach',
     'endif', 'endswitch', 'endwhile', 'enum', 'eval', 'exit', 'extends', 'final', 'finally', 'fn', 'for', 'foreach',
@@ -142,23 +135,22 @@ const PHP_RESERVED_WORDS = new Set([
     'interface', 'isset', 'list', 'match', 'namespace', 'new', 'or', 'print', 'private', 'protected', 'public',
     'readonly', 'require', 'require_once', 'return', 'static', 'switch', 'throw', 'trait', 'try', 'unset', 'use',
     'var', 'while', 'xor', 'yield', 'int', 'float', 'bool', 'string', 'true', 'false', 'null', 'void', 'iterable',
-    'object', 'mixed', 'never', 'self', 'parent',
+    'object', 'mixed', 'never', 'self', 'parent', 'await', 'debugger', 'delete', 'export', 'import', 'in', 'let',
+    'package', 'super', 'this', 'typeof', 'with',
 ]);
 
-/**
- * The name a DTO class is generated under: the "Object" suffix (required on
- * every schema an operation returns directly, see {@link resolveResponse})
- * is dropped, ex: `WebsiteObject` => `Website`. Schemas that are only ever
- * embedded in another response, or are enums (ex: `AuthUser`, `UserRole`),
- * never carry the suffix in the first place and pass through unchanged.
- */
+/** Drops the "Object" suffix of response schemas, ex: `WebsiteObject` => `Website`. */
 export function dtoClassName(schemaName: string): string {
     if (!schemaName.endsWith('Object')) {
         return schemaName;
     }
 
     const stripped = schemaName.slice(0, -'Object'.length);
-    return PHP_RESERVED_WORDS.has(stripped.toLowerCase()) ? schemaName : stripped;
+    return RESERVED_WORDS.has(stripped.toLowerCase()) ? schemaName : stripped;
+}
+
+export function isEnumSchema(schema: OpenAPIV3.SchemaObject): boolean {
+    return schema.type === 'string' && Array.isArray(schema.enum);
 }
 
 function extractTag(tags: string[], prefix: string): string | null {
@@ -202,9 +194,7 @@ function resolveRequestSchemaName(operation: OpenAPIV3.OperationObject, path: st
     return name;
 }
 
-// a schema with no properties/items/oneOf and a generic (or no) type carries
-// no real information (ex: the `{"type":"object"}` OpenAPI convention for
-// "returns an empty body") - treated the same as no schema at all (void)
+// `{"type":"object"}` with nothing else is how the spec says "empty body"
 function isMeaningfulSchema(schema: OpenAPIV3.SchemaObject): boolean {
     if (schema.properties && Object.keys(schema.properties).length > 0) return true;
     if (schema.type === 'array' && schema.items) return true;
@@ -212,15 +202,9 @@ function isMeaningfulSchema(schema: OpenAPIV3.SchemaObject): boolean {
     return schema.type !== undefined && schema.type !== 'object';
 }
 
-// picks the first 2xx response that carries a JSON schema. A `$ref` (or an
-// array of one) is denormalized to that DTO; an inline object schema (ex:
-// the spec composing `{ website, mod }` ad hoc instead of via a `$ref`) is
-// given a synthesized name (`syntheticName`) and registered into
-// `inlineResponses` so it flows through the rest of the pipeline exactly
-// like a named component schema (see `processSchema`); anything else with
-// real content (ex: a bare array of strings) is decoded and handed back as
-// a raw array (we can't derive a precise type for it); a response with no
-// meaningful schema (ex: an empty 204 object) is void.
+// Uses the first response with a JSON schema. An inline object is given a
+// made-up name so it's generated like any other DTO, and anything else with
+// content is returned untyped.
 function resolveResponse(
     operation: OpenAPIV3.OperationObject,
     path: string,
@@ -271,7 +255,7 @@ function assertObjectSuffix(name: string, path: string, httpMethod: string): voi
     }
 }
 
-function mapPathParamScalarType(schema: OpenAPIV3.SchemaObject): string {
+function mapPathParamScalarType(schema: OpenAPIV3.SchemaObject): PathParam['type'] {
     switch (schema.type) {
         case 'integer':
             return 'int';
@@ -303,10 +287,7 @@ function extractQueryParams(operation: OpenAPIV3.OperationObject): QueryParam[] 
         }));
 }
 
-// OpenAPI documents every path segment as a plain string regardless of its
-// real type, so there's no schema signal to type these precisely. "id" is
-// numeric everywhere across these APIs, so it gets the friendlier `int`;
-// anything else (ex: "email") keeps its own declared scalar type.
+// the spec types every path param as a string, but "id" is always numeric
 function extractPathParams(operation: OpenAPIV3.OperationObject, excludeName: string | null): PathParam[] {
     const params = (operation.parameters ?? []) as OpenAPIV3.ParameterObject[];
 
@@ -314,7 +295,7 @@ function extractPathParams(operation: OpenAPIV3.OperationObject, excludeName: st
         .filter(param => param.in === 'path' && param.name !== excludeName)
         .map(param => ({
             name: param.name,
-            phpType: param.name === 'id' ? 'int' : mapPathParamScalarType((param.schema as OpenAPIV3.SchemaObject) ?? {}),
+            type: param.name === 'id' ? 'int' : mapPathParamScalarType((param.schema as OpenAPIV3.SchemaObject) ?? {}),
         }));
 }
 

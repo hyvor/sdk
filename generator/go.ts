@@ -19,9 +19,6 @@ export function generateGo(mode: GenerateMode, products?: Product[]) {
 
     for (const [product, processed] of entries) {
         const productRoot = resolveOutDir('go', product, mode);
-        // Under 'tmp', every product in the language shares one scratch root,
-        // so each gets its own subdirectory. A real package dir is already
-        // product-specific (../go/talk).
         const outDir = mode === 'tmp' ? path.join(productRoot, product) : productRoot;
         const config = PRODUCT_CONFIG[product];
 
@@ -58,11 +55,8 @@ export function generateGo(mode: GenerateMode, products?: Product[]) {
     }
 }
 
-/**
- * An endpoint's query params and multipart body as request structs of their
- * own, named `{Group}{Method}Query` / `{Group}{Method}Input` (ex:
- * `PostsListQuery`, `MediaUploadInput`).
- */
+// Go has no inline struct types, so query params and multipart bodies get
+// structs of their own (ex: `PostsListQuery`, `MediaUploadInput`)
 function endpointInputSchemas(processed: ProcessedSchema): { schemas: Record<string, OpenAPIV3.SchemaObject>, names: DtoNames } {
     const schemas: Record<string, OpenAPIV3.SchemaObject> = {};
     const names: DtoNames = {};
@@ -85,13 +79,7 @@ function endpointInputSchemas(processed: ProcessedSchema): { schemas: Record<str
     return { schemas, names };
 }
 
-/**
- * Unlike PHP/TS, a Go package's hand-written tests (`*_test.go`) live in the
- * same directory as the generated code, so a real package dir can't be wiped
- * wholesale: only files carrying the `Code generated ... DO NOT EDIT` marker
- * are removed (this also cleans up files of since-removed groups). A tmp
- * dir is scratch space, and is wiped entirely.
- */
+// hand-written tests share the package dir, so only generated files are removed
 function prepareOutDir(outDir: string, mode: GenerateMode) {
     if (mode === 'tmp') {
         fs.rmSync(outDir, { recursive: true, force: true });

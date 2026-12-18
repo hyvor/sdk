@@ -3,18 +3,11 @@ import { endpointDocText } from '../helpers.ts';
 import { Endpoint, isFileSchema, PathParam, queryParamsSchema } from '../schema.ts';
 import { PhpFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
-import { renderRequestArrayShapeLines } from './requestShape.ts';
+import { renderRequestArrayShapeLines, resolvePropType } from './requestShape.ts';
 
 const QUERY_STRING_FQCN = 'Hyvor\\Sdk\\Http\\QueryString';
 const UPLOADED_FILE_FQCN = 'Hyvor\\Sdk\\Http\\UploadedFile';
 
-/**
- * Where a method sends its request through and denormalizes its response
- * through - both are `$this->transport` for org resources and methods
- * declared directly on the resource client (WebsiteClient), but
- * `$this->client`/`$this->client->transport` for a sub-resource that only
- * holds a reference to its owning resource client.
- */
 export interface CallerContext {
     requestReceiver: string;
     transportReceiver: string;
@@ -30,22 +23,13 @@ export const CLIENT_CALLER: CallerContext = {
     transportReceiver: '$this->client->transport',
 };
 
-// for methods declared directly on the resource client (ex: WebsiteClient's
-// own `delete()`): requests must still go through its own `request()` so
-// apiKey/headers get applied, but denormalization can talk to the transport
-// directly.
+// methods on the resource client itself still send through its own request(), which adds the API key and headers
 export const SELF_CALLER: CallerContext = {
     requestReceiver: '$this',
     transportReceiver: '$this->transport',
 };
 
-/**
- * Builds the PHP expression for an endpoint's request path: a plain quoted
- * literal when it has no path params, or a `.`-concatenation interpolating
- * each one otherwise (ex: `'/issues/' . $id . '/send'`). Non-`int` params
- * (ex: an email) are `rawurlencode()`-wrapped, since they can't be trusted
- * to be URL-safe as-is.
- */
+// ex: '/issues/' . $id . '/send', with string params (ex: an email) URL-encoded
 function buildPathExpr(suffix: string, pathParams: PathParam[]): string {
     if (pathParams.length === 0) {
         return `'${suffix}'`;
@@ -66,7 +50,7 @@ function buildPathExpr(suffix: string, pathParams: PathParam[]): string {
             throw new Error(`Path param "{${match[1]}}" in "${suffix}" has no matching parameter.`);
         }
 
-        parts.push(param.phpType === 'int' ? `$${param.name}` : `rawurlencode($${param.name})`);
+        parts.push(param.type === 'string' ? `rawurlencode($${param.name})` : `$${param.name}`);
         lastIndex = placeholderPattern.lastIndex;
     }
 
@@ -85,10 +69,10 @@ function renderMultipartShapeLines(
 
     return Object.entries(schema.properties ?? {}).map(([propName, propSchema]) => {
         const optional = required.has(propName) ? '' : '?';
-        if (isFileSchema(propSchema as OpenAPIV3.SchemaObject)) {
-            return `${propName}${optional}: ${file.use(UPLOADED_FILE_FQCN)},`;
-        }
-        return renderRequestArrayShapeLines({ type: 'object', properties: { [propName]: propSchema }, required: [...required] }, schemaRegistry)[0];
+        const type = isFileSchema(propSchema as OpenAPIV3.SchemaObject)
+            ? file.use(UPLOADED_FILE_FQCN)
+            : resolvePropType(propSchema, schemaRegistry);
+        return `${propName}${optional}: ${type},`;
     });
 }
 
@@ -108,7 +92,6 @@ export function renderMethod(
     caller: CallerContext,
     file: PhpFile,
     dtoImports: DtoImportMap,
-    requestSchemas: Record<string, OpenAPIV3.SchemaObject>,
     schemaRegistry: Record<string, OpenAPIV3.SchemaObject>,
 ): string {
     const name = endpoint.methodName;
@@ -119,7 +102,7 @@ export function renderMethod(
     const queryRequired = endpoint.queryParams.some(param => param.required);
 
     const params = [
-        ...endpoint.pathParams.map(param => `${param.phpType} $${param.name}`),
+        ...endpoint.pathParams.map(param => `${param.type} $${param.name}`),
         ...(hasData ? ['array $data'] : []),
         ...(hasQuery ? [queryRequired ? 'array $query' : 'array $query = []'] : []),
         '?RequestOptions $options = null',
@@ -127,11 +110,12 @@ export function renderMethod(
 
     let returnType = 'void';
     let returnDoc: string | null = null;
+    let itemType: string | null = null;
 
     if (endpoint.response.shape === 'object' && endpoint.response.className) {
         returnType = file.use(dtoImports[endpoint.response.className]);
     } else if (endpoint.response.shape === 'list' && endpoint.response.className) {
-        const itemType = file.use(dtoImports[endpoint.response.className]);
+        itemType = file.use(dtoImports[endpoint.response.className]);
         returnType = 'array';
         returnDoc = `${itemType}[]`;
     } else if (endpoint.response.shape === 'raw') {
@@ -149,7 +133,7 @@ export function renderMethod(
         docLines.push('     * @param array{');
         const lines = multipart
             ? renderMultipartShapeLines(multipart, file, schemaRegistry)
-            : renderRequestArrayShapeLines(requestSchemas[endpoint.requestSchemaName!], schemaRegistry);
+            : renderRequestArrayShapeLines(schemaRegistry[endpoint.requestSchemaName!], schemaRegistry);
         for (const line of lines) {
             docLines.push(`     *     ${line}`);
         }
@@ -190,8 +174,7 @@ export function renderMethod(
         if (endpoint.response.shape === 'object') {
             bodyLines.push(`        return ${caller.transportReceiver}->denormalize($result, ${returnType}::class);`);
         } else {
-            const itemShort = returnDoc!.slice(0, -2); // strip trailing "[]"
-            bodyLines.push(`        return ${caller.transportReceiver}->denormalizeList($result, ${itemShort}::class);`);
+            bodyLines.push(`        return ${caller.transportReceiver}->denormalizeList($result, ${itemType}::class);`);
         }
     }
 

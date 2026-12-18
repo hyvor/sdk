@@ -18,12 +18,6 @@ use Psr\Log\NullLogger;
 use Symfony\Component\Serializer\Serializer;
 
 /**
- * Builds a product-scoped {@see Transport} from the friendly constructor
- * parameters every product client accepts (cloudApiKey, httpClient, ...).
- * Each product client's constructor delegates here so the discovery/auth/
- * serializer wiring lives in one place instead of being duplicated per
- * product.
- *
  * @internal
  */
 final class TransportBuilder

@@ -1,4 +1,4 @@
-import { EndpointsGroup, isIdFromApiKey, ProcessedSchema, ProductConfig } from '../schema.ts';
+import { EndpointsGroup, ProcessedSchema, ProductConfig } from '../schema.ts';
 import { renderMethod } from './methodGen.ts';
 import { goExported, goParamName } from './names.ts';
 import { DtoNames } from './types.ts';
@@ -6,7 +6,6 @@ import { CORE_IMPORT, GoFile, GoGeneratedFile } from './write.ts';
 
 type FileFactory = () => GoFile;
 
-// file names: group tags are snake_case already (ex: "sending_profile")
 const fileSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
 function orgResourceName(group: EndpointsGroup): string {
@@ -17,12 +16,7 @@ function resourceResourceName(resourceName: string, group: EndpointsGroup): stri
     return `${goExported(resourceName)}${goExported(group.name)}Resource`;
 }
 
-/**
- * Every package-level identifier the generator itself introduces (besides
- * the DTOs), so a DTO that happens to share one of those names (ex: a Post
- * `Newsletter` DTO is fine, but a DTO called `Client` or `Org` would not
- * be) fails generation loudly instead of producing uncompilable Go.
- */
+// type names the generator adds besides DTOs, so a DTO named like one fails generation
 export function reservedTypeNames(processed: ProcessedSchema): string[] {
     const resourceName = processed.selfGroupName;
     const subGroups = processed.endpoints.resource.filter(group => group.name !== resourceName);
@@ -37,10 +31,6 @@ export function reservedTypeNames(processed: ProcessedSchema): string[] {
     ];
 }
 
-/**
- * `org.go` (one field per org resource group) plus the org resource group
- * types it wires up (`org_{group}.go`), reachable as `client.Org.{Group}`.
- */
 export function generateOrgFiles(
     processed: ProcessedSchema,
     names: DtoNames,
@@ -104,12 +94,18 @@ export function generateOrgFiles(
     return files;
 }
 
-/**
- * The resource ID's Go parameter/field name and type: `{resource}ID int` by
- * default (ex: `websiteID int`), or a path-scoped product's own path param
- * (ex: Blogs' `subdomain string`).
- */
-export function resourceID(resourceName: string, config: ProductConfig): { name: string, type: 'int' | 'string' } {
+interface ResourceID {
+    name: string,
+    type: 'int' | 'string',
+}
+
+// null for a 'key' product, which takes no ID
+export function resourceID(resourceName: string, config: Exclude<ProductConfig, { scope: 'key' }>): ResourceID;
+export function resourceID(resourceName: string, config: ProductConfig): ResourceID | null;
+export function resourceID(resourceName: string, config: ProductConfig): ResourceID | null {
+    if (config.scope === 'key') {
+        return null;
+    }
     if (config.scope !== 'path') {
         return { name: `${resourceName}ID`, type: 'int' };
     }
@@ -120,19 +116,6 @@ export function resourceID(resourceName: string, config: ProductConfig): { name:
     };
 }
 
-/**
- * `{resource}_client.go` (ex: `website_client.go`) - the entry point
- * returned by `client.{Resource}(id)`. It owns `path()`/`request()` (so
- * headers/apiKey don't need to be threaded through every sub-resource),
- * exposes the "self" group's endpoints (ex: `Delete`) directly, and holds
- * one field per remaining resource group, each generated into
- * `{resource}_{group}.go`.
- *
- * How the resource ID actually reaches the API is product-specific (see
- * {@link ProductConfig}): for a 'path'-scoped product it's folded into
- * `path()`'s prefix; for a 'header'-scoped one, `path()` is a no-op and the
- * ID travels as a header merged into every request instead.
- */
 export function generateResourceFiles(
     processed: ProcessedSchema,
     names: DtoNames,
@@ -148,9 +131,7 @@ export function generateResourceFiles(
 
     const clientName = `${goExported(resourceName)}Client`;
     const id = resourceID(resourceName, config);
-    const idField = id.name;
-    const idFromApiKey = isIdFromApiKey(config);
-    const resourceArg = idFromApiKey ? '' : idField;
+    const resourceArg = id?.name ?? '';
     const resourceSlug = fileSlug(resourceName);
 
     const selfMethodNames = new Set((selfGroup?.endpoints ?? []).map(endpoint => goExported(endpoint.methodName)));
@@ -170,24 +151,24 @@ export function generateResourceFiles(
     let headersInit: string[];
     let pathBody: string;
 
-    if (idFromApiKey) {
+    if (config.scope === 'key') {
         headersInit = ['\theaders := o.Headers'];
         pathBody = '\treturn suffix';
     } else if (config.scope === 'header') {
         const strconv = file.use('strconv');
         headersInit = [
-            `\theaders := map[string]string{${JSON.stringify(config.headerName)}: ${strconv}.Itoa(${idField})}`,
+            `\theaders := map[string]string{${JSON.stringify(config.headerName)}: ${strconv}.Itoa(${resourceID(resourceName, config).name})}`,
             '\tfor name, value := range o.Headers {',
             '\t\theaders[name] = value',
             '\t}',
         ];
         pathBody = '\treturn suffix';
     } else {
+        const { name, type } = resourceID(resourceName, config);
         headersInit = ['\theaders := o.Headers'];
-        // a string ID (ex: a subdomain) can't be trusted to be URL-safe as-is
-        pathBody = id.type === 'string'
-            ? `\treturn ${JSON.stringify(`${config.pathPrefix}/`)} + ${file.use('net/url')}.PathEscape(c.${idField}) + suffix`
-            : `\treturn ${file.use('fmt')}.Sprintf(${JSON.stringify(`${config.pathPrefix}/%d%s`)}, c.${idField}, suffix)`;
+        pathBody = type === 'string'
+            ? `\treturn ${JSON.stringify(`${config.pathPrefix}/`)} + ${file.use('net/url')}.PathEscape(c.${name}) + suffix`
+            : `\treturn ${file.use('fmt')}.Sprintf(${JSON.stringify(`${config.pathPrefix}/%d%s`)}, c.${name}, suffix)`;
     }
 
     const selfMethods = (selfGroup?.endpoints ?? []).map(endpoint =>
@@ -211,18 +192,18 @@ export function generateResourceFiles(
         ...fields,
         '',
         '\ttransport *' + `${core}.Transport`,
-        ...(idFromApiKey ? [] : [`\t${idField} ${id.type}`]),
+        ...(id ? [`\t${id.name} ${id.type}`] : []),
         '\tapiKey string',
         '\theaders map[string]string',
         '}',
         '',
-        `func new${clientName}(transport *${core}.Transport, ${idFromApiKey ? '' : `${idField} ${id.type}, `}opts ...${core}.ResourceOption) *${clientName} {`,
+        `func new${clientName}(transport *${core}.Transport, ${id ? `${id.name} ${id.type}, ` : ''}opts ...${core}.ResourceOption) *${clientName} {`,
         `\to := ${core}.NewResourceOptions(opts)`,
         ...headersInit,
         '',
         `\tc := &${clientName}{`,
         '\t\ttransport: transport,',
-        ...(idFromApiKey ? [] : [`\t\t${idField}: ${idField},`]),
+        ...(id ? [`\t\t${id.name}: ${id.name},`] : []),
         '\t\tapiKey: o.APIKey,',
         '\t\theaders: headers,',
         '\t}',

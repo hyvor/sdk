@@ -13,14 +13,8 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 
 /**
- * Builds the Symfony Serializer used to (de)normalize SDK DTOs to/from the
- * API's JSON shape. DTO properties are named identically to the API's JSON
- * fields (snake_case), so no name converter is needed.
- *
- * A PhpDocExtractor-backed PropertyInfoExtractor is required so that
- * `@var Foo[]` array properties (e.g. `Comment::$history`) are denormalized
- * into arrays of DTOs instead of arrays of raw arrays; plain Reflection
- * cannot see collection item types.
+ * The PhpDocExtractor is what lets `@var Foo[]` properties denormalize into
+ * DTOs instead of raw arrays.
  *
  * @internal
  */

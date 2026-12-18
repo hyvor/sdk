@@ -1,6 +1,6 @@
 import type { Blog } from '../Blog.js';
-import type { CreateGuestUserInput, CreateUserInput, CreateUserVariantInput, DeleteUserVariantInput, UpdateUserInput, UpdateUserVariantInput, User, UsersCheckSlugAvailabilityResponse, UsersListResponse, UserVariant } from '../Dto.js';
-import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
+import type { CreateGuestUserInput, CreateUserInput, CreateUserVariantInput, DeleteUserVariantInput, UpdateUserInput, UpdateUserVariantInput, User, UserVariant, UsersCheckSlugAvailabilityResponse, UsersListResponse } from '../Dto.js';
+import { type RequestOptions, buildQueryString } from '@hyvor/sdk-core';
 
 /**
  * `client.blog(subdomain).users`

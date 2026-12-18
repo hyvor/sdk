@@ -3,16 +3,8 @@ import { refName } from '../schema.ts';
 
 type Schema = OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject;
 
-/**
- * Renders a request Input schema's properties as the lines of a phpdoc
- * `array{...}` shape (one `key: type,`/`key?: type,` per line, no
- * indentation - the caller places these inside its own docblock).
- *
- * `schemaRegistry` resolves any `$ref` a property points at (ex: an enum
- * used as a request field, like `role: UserRole`) - array shapes are plain
- * phpdoc, not typed classes, so a ref is inlined as its literal value union
- * rather than referenced by name.
- */
+// The lines of a phpdoc `array{...}` shape for a request input. A $ref is
+// written out inline, since request inputs are arrays, not classes.
 export function renderRequestArrayShapeLines(
     schema: OpenAPIV3.SchemaObject,
     schemaRegistry: Record<string, OpenAPIV3.SchemaObject>,
@@ -26,7 +18,7 @@ export function renderRequestArrayShapeLines(
     });
 }
 
-function resolvePropType(schema: Schema, schemaRegistry: Record<string, OpenAPIV3.SchemaObject>): string {
+export function resolvePropType(schema: Schema, schemaRegistry: Record<string, OpenAPIV3.SchemaObject>): string {
     if ('$ref' in schema) {
         const name = refName(schema.$ref);
         const target = schemaRegistry[name];
@@ -35,8 +27,12 @@ function resolvePropType(schema: Schema, schemaRegistry: Record<string, OpenAPIV
             throw new Error(`Unknown $ref in request schema: "${name}".`);
         }
 
+        if (target.properties) {
+            return `array{${renderRequestArrayShapeLines(target, schemaRegistry).join(' ').slice(0, -1)}}`;
+        }
+
         if (target.type !== 'string' || !Array.isArray(target.enum)) {
-            throw new Error(`Unsupported $ref "${name}" in a request array-shape (expected an enum schema).`);
+            throw new Error(`Unsupported $ref "${name}" in a request array-shape (expected an enum or object schema).`);
         }
 
         return resolvePropType(target, schemaRegistry);
@@ -53,8 +49,6 @@ function resolvePropType(schema: Schema, schemaRegistry: Record<string, OpenAPIV
     }
 
     if (!schema.type) {
-        // no type and no enum/oneOf: an unconstrained value, ex: the value
-        // schema of `additionalProperties: { nullable: true }`
         return 'mixed';
     }
 

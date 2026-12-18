@@ -4,67 +4,54 @@ import { Logger } from './logging.js';
 
 export interface HyvorBaseClientOptions {
     /**
-     * A Cloud API key created at https://hyvor.com/account/org/api-keys by
-     * an admin of the organization. Scopes are pre-defined. The SDK
-     * internally requests a short-lived JWT token from hyvor.com.
+     * A cloud API key, exchanged for a short-lived token. Not available on
+     * self-hosted instances.
      */
     cloudApiKey?: string | null;
 
     /**
-     * A custom token provider.
+     * How the bearer token is obtained.
      */
     tokenProvider?: TokenProvider | null;
 
     /**
-     * Overrides the product URL derived from `cloudInstance`. Set this for a
-     * self-hosted instance (ex: `https://talk.example.com`) to bypass
-     * `*.hyvor.com` entirely.
+     * The product's URL, ex: `https://talk.example.com` for a self-hosted
+     * instance.
      */
     productUrl?: string | null;
 
     /**
-     * A customizable, standard logger interface to use.
+     * @default NullLogger, which discards everything
      */
     logger?: Logger | null;
 
     /**
-     * A customizable, standard HTTP client interface to use.
+     * @default FetchHttpClient, which uses the global `fetch`
      */
     httpClient?: HttpClient | null;
 
     /**
-     * The maximum number of attempts (including the first) before giving up.
+     * The number of attempts, including the first.
      * @default 3
      */
     retryMaxAttempts?: number;
 
     /**
-     * The multiplier applied to the base delay between each retry
-     * (exponential backoff).
+     * How much the delay grows after each retry.
      * @default 2.0
      */
     retryBackoffFactor?: number;
 
     /**
-     * Can be used to set a custom cloud instance. Only relevant for
-     * hyvor.com-hosted (cloud) usage - end users essentially never set this;
-     * self-hosted users should set `productUrl` instead.
+     * The instance product URLs are derived from. For a self-hosted instance,
+     * use `productUrl`.
      * @default "https://hyvor.com"
      */
     cloudInstance?: string;
 }
 
 /**
- * Base class for every product's entry-point client (`TalkClient`,
- * `PostClient`, ...). Builds the shared `Transport` from the friendly
- * options every product client accepts, so that wiring lives in one place
- * instead of being duplicated per product.
- *
- * If `httpClient` is not given, requests are sent via the global `fetch`
- * (available natively in Node >= 18, browsers, and other modern runtimes).
- *
- * @internal Depend on the concrete product client (ex: `TalkClient`), not
- *  this class.
+ * @internal Use a product client (ex: `TalkClient`) instead.
  */
 export abstract class HyvorBaseClient {
 

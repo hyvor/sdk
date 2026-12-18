@@ -6,6 +6,11 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
+type AddressInput struct {
+	Email string           `json:"email"`
+	Name  core.Opt[string] `json:"name,omitzero"`
+}
+
 type AnalyticsStatsInput struct {
 	Period core.Opt[AnalyticsStatsInputPeriod] `json:"period,omitzero"`
 }
@@ -235,10 +240,10 @@ type SendContent struct {
 }
 
 type SendEmailInput struct {
-	From        map[string]string             `json:"from"`
-	To          []map[string]string           `json:"to"`
-	Cc          []map[string]string           `json:"cc,omitzero"`
-	Bcc         []map[string]string           `json:"bcc,omitzero"`
+	From        AddressInput                  `json:"from"`
+	To          []AddressInput                `json:"to"`
+	Cc          []AddressInput                `json:"cc,omitzero"`
+	Bcc         []AddressInput                `json:"bcc,omitzero"`
 	Subject     core.Opt[string]              `json:"subject,omitzero"`
 	BodyHTML    core.Opt[string]              `json:"body_html,omitzero"`
 	BodyText    core.Opt[string]              `json:"body_text,omitzero"`
