@@ -49,6 +49,13 @@ export interface Issue {
     sendable_subscribers_count: number;
 }
 
+export enum IssueStatus {
+    DRAFT = 'draft',
+    SCHEDULED = 'scheduled',
+    SENDING = 'sending',
+    SENT = 'sent',
+}
+
 export interface IssuesGetReportResponse {
     counts: Record<string, unknown>;
 }
@@ -68,14 +75,7 @@ export interface IssuesSendTestResponse {
     success_count: number;
 }
 
-export enum IssueStatus {
-    DRAFT = 'draft',
-    SCHEDULED = 'scheduled',
-    SENDING = 'sending',
-    SENT = 'sent',
-}
-
-export interface List {
+export interface ListObject {
     id: number;
     created_at: number;
     name: string;
@@ -184,19 +184,6 @@ export enum RelayDomainStatus {
     SUSPENDED = 'suspended',
 }
 
-export interface SendingProfile {
-    id: number;
-    created_at: number;
-    from_email: string;
-    from_name: string | null;
-    reply_to_email: string | null;
-    brand_name: string | null;
-    brand_logo: string | null;
-    brand_url: string | null;
-    is_default: boolean;
-    is_system: boolean;
-}
-
 export interface Send {
     id: number;
     created_at: number;
@@ -216,6 +203,19 @@ export enum SendStatus {
     PENDING = 'pending',
     SENT = 'sent',
     FAILED = 'failed',
+}
+
+export interface SendingProfile {
+    id: number;
+    created_at: number;
+    from_email: string;
+    from_name: string | null;
+    reply_to_email: string | null;
+    brand_name: string | null;
+    brand_logo: string | null;
+    brand_url: string | null;
+    is_default: boolean;
+    is_system: boolean;
 }
 
 export interface SubscriberExport {
@@ -275,12 +275,6 @@ export interface Subscriber {
     metadata: Record<string, boolean | number | string>;
 }
 
-export interface SubscribersBulkResponse {
-    status: string;
-    message: string;
-    subscribers: Subscriber[];
-}
-
 export enum SubscriberSource {
     CONSOLE = 'console',
     FORM = 'form',
@@ -290,6 +284,12 @@ export enum SubscriberSource {
 export enum SubscriberStatus {
     SUBSCRIBED = 'subscribed',
     PENDING = 'pending',
+}
+
+export interface SubscribersBulkResponse {
+    status: string;
+    message: string;
+    subscribers: Subscriber[];
 }
 
 export interface Template {
@@ -321,7 +321,7 @@ export enum UserRole {
 
 export interface BulkActionSubscriberInput {
     subscribers_ids: number[] | Record<string, number>;
-    action: string;
+    action: 'delete' | 'metadata_update' | 'status_change';
     status?: string | null;
     metadata: Record<string, string>;
 }
@@ -383,7 +383,7 @@ export interface CreateSubscriberMetadataDefinitionInput {
 
 export interface CreateUserInput {
     user_id: number;
-    on_duplicate?: string;
+    on_duplicate?: 'throw' | 'ignore';
 }
 
 export interface DeleteUserInput {

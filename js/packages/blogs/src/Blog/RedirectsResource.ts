@@ -1,6 +1,6 @@
 import type { Blog } from '../Blog.js';
 import type { CreateRedirectInput, Redirect, UpdateRedirectInput } from '../Dto.js';
-import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
+import { type RequestOptions, buildQueryString } from '@hyvor/sdk-core';
 
 /**
  * `client.blog(subdomain).redirects`

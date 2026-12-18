@@ -1,6 +1,6 @@
 import type { Blog } from '../Blog.js';
-import type { CreateTagInput, CreateTagVariantInput, DeleteTagVariantInput, Tag, TagsCheckSlugAvailabilityResponse, TagVariant, UpdateTagInput, UpdateTagVariantInput } from '../Dto.js';
-import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
+import type { CreateTagInput, CreateTagVariantInput, DeleteTagVariantInput, Tag, TagVariant, TagsCheckSlugAvailabilityResponse, UpdateTagInput, UpdateTagVariantInput } from '../Dto.js';
+import { type RequestOptions, buildQueryString } from '@hyvor/sdk-core';
 
 /**
  * `client.blog(subdomain).tags`

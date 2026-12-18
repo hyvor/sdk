@@ -11,10 +11,6 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Shared helpers for Post tests: a preconfigured client and a JSON response
- * helper, so each test file doesn't have to redefine the auth/http wiring.
- */
 abstract class PostTestCase extends TestCase
 {
     protected const NEWSLETTER_ID = 42;

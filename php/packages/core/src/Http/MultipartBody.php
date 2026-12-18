@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Http;
 
 /**
- * Builds a `multipart/form-data` request body for endpoints that accept file
- * uploads (e.g. `POST /media/image`, `POST /data/import/comments`).
- *
  * @internal
  */
 final class MultipartBody

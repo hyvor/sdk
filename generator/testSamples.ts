@@ -15,7 +15,7 @@ export const SAMPLE_STRING = 'x';
 export const SAMPLE_PATH_STRING = 'a b';
 
 export function sampleResourceId(config: ProductConfig): string {
-    return resourceIdParam(config).stringOnly ? `'${SAMPLE_STRING}'` : String(SAMPLE_ID);
+    return resourceIdParam(config)?.stringOnly ? `'${SAMPLE_STRING}'` : String(SAMPLE_ID);
 }
 
 export function sampleFor(schema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject, registry: Record<string, OpenAPIV3.SchemaObject>): Sample {
@@ -69,7 +69,7 @@ export function requiredQuerySample(endpoint: Endpoint, registry: Record<string,
 export function sampledPath(endpoint: Endpoint, registry: Record<string, OpenAPIV3.SchemaObject>): string {
     const paramsByName = new Map(endpoint.pathParams.map(param => [param.name, param]));
     const path = endpoint.suffix.replace(/\{(\w+)\}/g, (_, name: string) => (
-        paramsByName.get(name)?.phpType === 'int' ? String(SAMPLE_ID) : encodeURIComponent(SAMPLE_PATH_STRING)
+        paramsByName.get(name)?.type === 'int' ? String(SAMPLE_ID) : encodeURIComponent(SAMPLE_PATH_STRING)
     ));
 
     const query = requiredQuerySample(endpoint, registry);

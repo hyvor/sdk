@@ -64,14 +64,14 @@ client, err := relay.NewClient()
 project := client.Project(core.WithAPIKey("your-project-api-key"))
 
 sent, err := project.Sends.Send(ctx, relay.SendEmailInput{
-    From:    map[string]string{"email": "hello@example.com"},
-    To:      []map[string]string{{"email": "user@example.com"}},
-    Subject: core.Ptr("Welcome"),
+    From:    relay.AddressInput{Email: "hello@example.com", Name: core.String("Hello")},
+    To:      []relay.AddressInput{{Email: "user@example.com"}},
+    Subject: core.String("Welcome"),
 })
 
 // query parameters are a struct of their own, {Group}{Method}Query
 stats, err := project.Analytics.Stats(ctx, relay.AnalyticsStatsQuery{
-    Period: core.Ptr(relay.AnalyticsStatsQueryPeriod7d),
+    Period: core.NewOpt(relay.AnalyticsStatsQueryPeriod7d),
 })
 ```
 
@@ -87,7 +87,7 @@ client, err := blogs.NewClient()
 blog := client.Blog("my-blog", core.WithAPIKey("your-blog-api-key"))
 
 posts, err := blog.Posts.List(ctx, blogs.PostsListQuery{
-    Status: core.Ptr(blogs.PostsListQueryStatusPublished),
+    Status: core.NewOpt(blogs.PostsListQueryStatusPublished),
 })
 tag, err := blog.Tags.Create(ctx, blogs.CreateTagInput{Name: "Go"})
 
@@ -104,14 +104,16 @@ Request and response DTOs are plain structs in each product's package (`talk.Web
 (ex: `relay.ProjectSendTypeTransactional`) - including a field's own inline enum, named after its
 struct and field (ex: `talk.CreateModInputRole`, with `talk.CreateModInputRoleAdmin`).
 
-In a request `...Input` struct, a field that's optional in the API is a pointer (or a nil-able
-slice/map) and is omitted from the request when unset. `core.Ptr` sets one inline:
+In a request `...Input` struct, a field that's optional in the API is a `core.Opt[T]` (or a nil-able
+slice/map) and is omitted from the request when unset. `core.String`, `core.Int`, `core.Float` and
+`core.Bool` set one inline (`core.NewOpt` for any other type, like an enum), and `core.Null[T]()`
+sends `null`:
 
 ```go
 client.Org.Websites.Create(ctx, talk.CreateWebsiteInput{
     Name:       "My Blog",
     Domain:     "blog.example.com",
-    StartTrial: core.Ptr(false), // sent, even though it's the zero value
+    StartTrial: core.Bool(false), // sent, even though it's the zero value
 })
 ```
 
@@ -120,8 +122,7 @@ In a response struct, a field the API may return as `null` is a pointer. Free-fo
 decode the alternate JSON forms the API may send them in.
 
 Go has no union types, so a field the API accepts in several forms uses the richest one: ex: Relay's
-`SendEmailInput.From` is an address object (`map[string]string{"email": ..., "name": ...}`), and
-`To` a list of them.
+`SendEmailInput.From` is a `relay.AddressInput`, and `To` a list of them.
 
 ### Org-level endpoints
 

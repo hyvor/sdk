@@ -98,12 +98,6 @@ export interface Blog {
     variants: BlogVariant[];
 }
 
-export interface BlogsCreateResponse {
-    blog: BlogList;
-    warnings: string[];
-    resolved_license: Record<string, unknown> | null;
-}
-
 export enum BlogType {
     DEFAULT = 'default',
     DEV = 'dev',
@@ -115,6 +109,12 @@ export interface BlogVariant {
     language_id: number;
     name: string | null;
     description: string | null;
+}
+
+export interface BlogsCreateResponse {
+    blog: BlogList;
+    warnings: string[];
+    resolved_license: Record<string, unknown> | null;
 }
 
 export enum CacheClearType {
@@ -215,10 +215,6 @@ export interface Post {
     authors: User[];
 }
 
-export interface PostsCheckSlugAvailabilityResponse {
-    available: boolean;
-}
-
 export interface PostVariant {
     id: number;
     language_id: number;
@@ -244,6 +240,10 @@ export interface PostVariantSummary {
     content_updated_at: number | null;
     words: number | null;
     seo_score: number | null;
+}
+
+export interface PostsCheckSlugAvailabilityResponse {
+    available: boolean;
 }
 
 export interface Redirect {
@@ -287,15 +287,15 @@ export interface Tag {
     variants: TagVariant[];
 }
 
-export interface TagsCheckSlugAvailabilityResponse {
-    available: boolean;
-}
-
 export interface TagVariant {
     language_id: number;
     url: string;
     name: string | null;
     description: string | null;
+}
+
+export interface TagsCheckSlugAvailabilityResponse {
+    available: boolean;
 }
 
 export interface User {
@@ -327,15 +327,6 @@ export enum UserRole {
     CONTRIBUTOR = 'contributor',
 }
 
-export interface UsersCheckSlugAvailabilityResponse {
-    available: boolean;
-}
-
-export interface UsersListResponse {
-    users: User[];
-    used: number;
-}
-
 export enum UserStatus {
     INVITED = 'invited',
     ACTIVE = 'active',
@@ -349,6 +340,15 @@ export interface UserVariant {
     name: string | null;
     bio: string | null;
     location: string | null;
+}
+
+export interface UsersCheckSlugAvailabilityResponse {
+    available: boolean;
+}
+
+export interface UsersListResponse {
+    users: User[];
+    used: number;
 }
 
 export interface WebhookDelivery {
@@ -522,7 +522,7 @@ export interface GetMediaInput {
 }
 
 export interface GetPostsInput {
-    status?: string | null;
+    status?: 'featured' | 'published' | 'draft' | 'scheduled' | null;
     author_id?: number | null;
     tag_id?: number | null;
     start_timestamp?: number | null;
@@ -687,7 +687,7 @@ export interface UpdateTagVariantInput {
 export interface UpdateUserInput {
     hyvor_user_id?: number | null;
     role?: UserRole | null;
-    status?: UserStatus | null;
+    status?: 'active' | 'blocked' | null;
     slug?: string | null;
     email?: string | null;
     website_url?: string | null;

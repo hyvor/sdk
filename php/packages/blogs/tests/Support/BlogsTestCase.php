@@ -11,10 +11,6 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Shared helpers for Blogs tests: a preconfigured client and a JSON response
- * helper, so each test file doesn't have to redefine the auth/http wiring.
- */
 abstract class BlogsTestCase extends TestCase
 {
     protected const SUBDOMAIN = 'my-blog';

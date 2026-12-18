@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Http;
 
 /**
- * A file to be sent as part of a multipart/form-data request (e.g. uploading
- * an image, or importing a comments export file).
+ * A file to upload.
  */
 final class UploadedFile
 {

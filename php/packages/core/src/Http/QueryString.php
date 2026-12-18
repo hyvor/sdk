@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Http;
 
 /**
- * Builds a request path's query string (ex: `?limit=10&tags[]=a&tags[]=b`)
- * from an endpoint's query parameters, skipping nulls.
- *
  * @internal
  */
 final class QueryString

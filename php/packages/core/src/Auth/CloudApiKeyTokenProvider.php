@@ -13,8 +13,7 @@ use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Exchanges a Cloud API key for a short-lived JWT, caching it until shortly
- * before it expires.
+ * Exchanges a cloud API key for a short-lived token, and caches it.
  */
 final class CloudApiKeyTokenProvider implements TokenProviderInterface
 {

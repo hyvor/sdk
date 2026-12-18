@@ -1,6 +1,6 @@
 import { OpenAPIV3 } from 'openapi-types';
 import { pascalCase } from '../helpers.ts';
-import { EndpointsGroup, ProcessedSchema, ProductConfig, isIdFromApiKey, resourceIdParam } from '../schema.ts';
+import { EndpointsGroup, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { PhpFile } from './write.ts';
 import { DtoImportMap } from './types.ts';
 import { CLIENT_CALLER, renderMethod, SELF_CALLER, TRANSPORT_CALLER } from './methodGen.ts';
@@ -11,15 +11,8 @@ const REQUEST_OPTIONS_FQCN = 'Hyvor\\Sdk\\RequestOptions';
 const HYVOR_API_EXCEPTION_FQCN = 'Hyvor\\Sdk\\Exceptions\\HyvorApiException';
 const UPLOADED_FILE_FQCN = 'Hyvor\\Sdk\\Http\\UploadedFile';
 
-// org endpoints address their full path directly - there's no per-instance
-// resource client to route the request path through.
 const IDENTITY_WRAP = (pathExpr: string) => pathExpr;
 
-/**
- * Generates `Org.php` (one property per org resource group) and the org
- * resource group classes it wires up (`Org/{Name}Resource.php`).
- * Accessible via `$client->org->{group}`.
- */
 export function generateOrgFiles(
     processed: ProcessedSchema,
     namespaceBase: string,
@@ -27,6 +20,7 @@ export function generateOrgFiles(
 ): GeneratedFile[] {
     const files: GeneratedFile[] = [];
     const groups = processed.endpoints.org;
+    const schemaRegistry = { ...processed.requests, ...processed.responses };
 
     const orgFile = new PhpFile(namespaceBase);
     orgFile.declareClass('Org');
@@ -62,7 +56,7 @@ export function generateOrgFiles(
     files.push({ relativePath: 'Org.php', content: orgFile.render(orgBody) });
 
     for (const group of groups) {
-        files.push(generateOrgResourceFile(group, namespaceBase, dtoImports, processed.requests, processed.responses));
+        files.push(generateOrgResourceFile(group, namespaceBase, dtoImports, schemaRegistry));
     }
 
     return files;
@@ -72,7 +66,6 @@ function generateOrgResourceFile(
     group: EndpointsGroup,
     namespaceBase: string,
     dtoImports: DtoImportMap,
-    requestSchemas: Record<string, OpenAPIV3.SchemaObject>,
     schemaRegistry: Record<string, OpenAPIV3.SchemaObject>,
 ): GeneratedFile {
     const className = subresourceClassName(group);
@@ -84,7 +77,7 @@ function generateOrgResourceFile(
     file.use(REQUEST_OPTIONS_FQCN);
 
     const methods = group.endpoints.map(endpoint =>
-        renderMethod(endpoint, endpoint.suffix, IDENTITY_WRAP, TRANSPORT_CALLER, file, dtoImports, requestSchemas, schemaRegistry),
+        renderMethod(endpoint, endpoint.suffix, IDENTITY_WRAP, TRANSPORT_CALLER, file, dtoImports, schemaRegistry),
     );
 
     const body = [
@@ -104,19 +97,6 @@ function generateOrgResourceFile(
     return { relativePath: `Org/${className}.php`, content: file.render(body) };
 }
 
-/**
- * Generates `{Resource}.php` (ex: `Website.php`, `Newsletter.php`) - the
- * entry point returned by `$client->{resource}($id)`. It owns
- * `path()`/`request()` (so headers/apiKey don't need to be threaded through
- * every sub-resource), exposes the "self" group's endpoints (ex: `delete()`)
- * directly, and holds one property per remaining resource group, each
- * generated into `{Resource}/{Name}Resource.php`.
- *
- * How the resource ID actually reaches the API is product-specific (see
- * {@link ProductConfig}): for a 'path'-scoped product it's folded into
- * `path()`'s prefix; for a 'header'-scoped one, `path()` is a no-op and the
- * ID travels as a header merged into every request instead.
- */
 export function generateResourceFiles(
     processed: ProcessedSchema,
     namespaceBase: string,
@@ -125,6 +105,7 @@ export function generateResourceFiles(
 ): GeneratedFile[] {
     const files: GeneratedFile[] = [];
     const resourceName = processed.selfGroupName;
+    const schemaRegistry = { ...processed.requests, ...processed.responses };
     const allGroups = processed.endpoints.resource;
     const selfGroup = allGroups.find(group => group.name === resourceName) ?? null;
     const subGroups = allGroups.filter(group => group.name !== resourceName);
@@ -133,9 +114,7 @@ export function generateResourceFiles(
     const clientClassName = pascalCase(resourceName);
     const clientFqcn = `${namespaceBase}\\${clientClassName}`;
     const id = resourceIdParam(config);
-    const idParam = id.name;
-    const idFromApiKey = isIdFromApiKey(config);
-    const resourceArg = idFromApiKey ? 'apiKey' : idParam;
+    const resourceArg = id?.name ?? 'apiKey';
 
     const clientFile = new PhpFile(namespaceBase);
     clientFile.declareClass(clientClassName);
@@ -154,7 +133,7 @@ export function generateResourceFiles(
 
     const selfWrapPath = (pathExpr: string) => `$this->path(${pathExpr})`;
     const selfMethods = (selfGroup?.endpoints ?? []).map(endpoint =>
-        renderMethod(endpoint, endpoint.suffix, selfWrapPath, SELF_CALLER, clientFile, dtoImports, processed.requests, processed.responses),
+        renderMethod(endpoint, endpoint.suffix, selfWrapPath, SELF_CALLER, clientFile, dtoImports, schemaRegistry),
     );
 
     const props: string[] = [...subProps];
@@ -162,18 +141,19 @@ export function generateResourceFiles(
     let pathMethodBody: string;
     let requestHeadersExpr: string;
 
-    if (idFromApiKey) {
+    if (config.scope === 'key') {
         pathMethodBody = '        return $suffix;';
         requestHeadersExpr = '$this->headers';
     } else if (config.scope === 'header') {
         props.push('    /** @var array<string, string> */', '    private readonly array $resourceHeaders;');
-        constructorBody.push(`        $this->resourceHeaders = ['${config.headerName}' => (string) $${idParam}, ...$headers];`, '');
+        constructorBody.push(`        $this->resourceHeaders = ['${config.headerName}' => (string) $${resourceIdParam(config).name}, ...$headers];`, '');
         pathMethodBody = '        return $suffix;';
         requestHeadersExpr = '$this->resourceHeaders';
     } else {
-        pathMethodBody = id.stringOnly
-            ? `        return '${config.pathPrefix}/' . rawurlencode($this->${idParam}) . $suffix;`
-            : `        return "${config.pathPrefix}/{$this->${idParam}}{$suffix}";`;
+        const { name, stringOnly } = resourceIdParam(config);
+        pathMethodBody = stringOnly
+            ? `        return '${config.pathPrefix}/' . rawurlencode($this->${name}) . $suffix;`
+            : `        return "${config.pathPrefix}/{$this->${name}}{$suffix}";`;
         requestHeadersExpr = '$this->headers';
     }
     constructorBody.push(...subAssigns);
@@ -197,7 +177,7 @@ export function generateResourceFiles(
         '     */',
         '    public function __construct(',
         `        public readonly ${transportShort} $transport,`,
-        ...(idFromApiKey ? [] : [`        private readonly ${id.stringOnly ? 'string' : 'int|string'} $${idParam},`]),
+        ...(id ? [`        private readonly ${id.stringOnly ? 'string' : 'int|string'} $${id.name},`] : []),
         '        private readonly ?string $apiKey = null,',
         '        private readonly array $headers = [],',
         '    ) {',
@@ -249,7 +229,7 @@ export function generateResourceFiles(
     files.push({ relativePath: `${clientClassName}.php`, content: clientFile.render(clientBody) });
 
     for (const group of subGroups) {
-        files.push(generateSubresourceFile(group, namespaceBase, resourceName, clientFqcn, resourceArg, dtoImports, processed.requests, processed.responses));
+        files.push(generateSubresourceFile(group, namespaceBase, resourceName, clientFqcn, resourceArg, dtoImports, schemaRegistry));
     }
 
     return files;
@@ -262,7 +242,6 @@ function generateSubresourceFile(
     clientFqcn: string,
     idParam: string,
     dtoImports: DtoImportMap,
-    requestSchemas: Record<string, OpenAPIV3.SchemaObject>,
     schemaRegistry: Record<string, OpenAPIV3.SchemaObject>,
 ): GeneratedFile {
     const className = subresourceClassName(group);
@@ -275,7 +254,7 @@ function generateSubresourceFile(
 
     const wrapPath = (pathExpr: string) => `$this->client->path(${pathExpr})`;
     const methods = group.endpoints.map(endpoint =>
-        renderMethod(endpoint, endpoint.suffix, wrapPath, CLIENT_CALLER, file, dtoImports, requestSchemas, schemaRegistry),
+        renderMethod(endpoint, endpoint.suffix, wrapPath, CLIENT_CALLER, file, dtoImports, schemaRegistry),
     );
 
     const body = [

@@ -1,5 +1,5 @@
 import { OpenAPIV3 } from 'openapi-types';
-import { dtoClassName } from '../schema.ts';
+import { dtoClassName, isEnumSchema } from '../schema.ts';
 import { enumKey } from '../helpers.ts';
 import { PhpFile } from './write.ts';
 import { DtoImportMap, resolveSchemaType } from './types.ts';
@@ -25,10 +25,6 @@ export function generateDtoFiles(
     namespaceBase: string,
 ): GeneratedFile[] {
     return Object.entries(responses).map(([name, schema]) => generateDtoFile(name, schema, dtoImports, namespaceBase));
-}
-
-function isEnumSchema(schema: OpenAPIV3.SchemaObject): boolean {
-    return schema.type === 'string' && Array.isArray(schema.enum);
 }
 
 function generateDtoFile(

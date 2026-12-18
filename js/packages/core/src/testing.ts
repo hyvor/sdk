@@ -4,9 +4,8 @@ export class FakeHttpTransportError extends Error {
 }
 
 /**
- * A queue-driven {@link HttpClient} test double: queue up responses (or
- * errors) in the order requests are expected to be sent, then assert against
- * the requests that were actually made.
+ * An {@link HttpClient} for tests. It returns queued responses (or errors) in
+ * order, and records the requests sent.
  */
 export class FakeHttpClient implements HttpClient {
 
@@ -40,8 +39,7 @@ export class FakeHttpClient implements HttpClient {
 }
 
 /**
- * Builds a JSON {@link HttpResponse} - a convenience for tests, mirroring
- * how the real API responds to a successful/erroring request.
+ * Builds a JSON {@link HttpResponse}.
  */
 export function jsonResponse(status: number, data: unknown, headers: Record<string, string> = {}): HttpResponse {
     return {

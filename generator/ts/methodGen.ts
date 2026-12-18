@@ -5,13 +5,6 @@ import { TsFile } from './write.ts';
 import { DtoImportMap, resolveSchemaType } from './types.ts';
 import { core } from './core.ts';
 
-/**
- * Where a method sends its request through and denormalizes its response
- * through - both are `this.transport` for org resources and methods
- * declared directly on the resource client (Website), but
- * `this.client`/`this.client.transport` for a sub-resource that only holds
- * a reference to its owning resource client.
- */
 export interface CallerContext {
     requestReceiver: string;
     transportReceiver: string;
@@ -27,26 +20,22 @@ export const CLIENT_CALLER: CallerContext = {
     transportReceiver: 'this.client.transport',
 };
 
-// for methods declared directly on the resource client (ex: Website's own
-// `delete()`): requests must still go through its own `request()` so
-// apiKey/headers get applied, but denormalization can talk to the transport
-// directly.
+// methods on the resource client itself still send through its own request(), which adds the API key and headers
 export const SELF_CALLER: CallerContext = {
     requestReceiver: 'this',
     transportReceiver: 'this.transport',
 };
 
 function pathParamType(param: PathParam): string {
-    return param.phpType === 'int' ? 'number' : 'string';
+    switch (param.type) {
+        case 'int':
+        case 'float': return 'number';
+        case 'bool': return 'boolean';
+        default: return 'string';
+    }
 }
 
-/**
- * Builds the TS expression for an endpoint's request path: a plain quoted
- * literal when it has no path params, or a template literal interpolating
- * each one otherwise (ex: `` `/issues/${id}/send` ``). Non-numeric params
- * (ex: an email) are `encodeURIComponent()`-wrapped, since they can't be
- * trusted to be URL-safe as-is.
- */
+// ex: `/issues/${id}/send`, with string params (ex: an email) URL-encoded
 function buildPathExpr(suffix: string, pathParams: PathParam[]): string {
     if (pathParams.length === 0) {
         return `'${suffix}'`;
@@ -66,7 +55,7 @@ function buildPathExpr(suffix: string, pathParams: PathParam[]): string {
             throw new Error(`Path param "{${match[1]}}" in "${suffix}" has no matching parameter.`);
         }
 
-        parts.push(param.phpType === 'int' ? `\${${param.name}}` : `\${encodeURIComponent(${param.name})}`);
+        parts.push(param.type === 'string' ? `\${encodeURIComponent(${param.name})}` : `\${${param.name}}`);
         lastIndex = placeholderPattern.lastIndex;
     }
 
@@ -76,13 +65,9 @@ function buildPathExpr(suffix: string, pathParams: PathParam[]): string {
 }
 
 function queryType(queryParams: QueryParam[], file: TsFile, dtoImports: DtoImportMap): string {
-    const props = queryParams.map(param => {
-        const { schema } = param;
-        const type = schema.enum
-            ? schema.enum.map(value => (value === null ? 'null' : `'${value}'`)).join(' | ') + (schema.nullable ? ' | null' : '')
-            : resolveSchemaType(schema, file, dtoImports);
-        return `${param.name}${param.required ? '' : '?'}: ${type}`;
-    });
+    const props = queryParams.map(param =>
+        `${param.name}${param.required ? '' : '?'}: ${resolveSchemaType(param.schema, file, dtoImports)}`,
+    );
 
     return `{ ${props.join('; ')} }`;
 }

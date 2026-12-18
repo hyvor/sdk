@@ -4,18 +4,14 @@ import { Logger } from './logging.js';
 import { VERSION } from './version.js';
 
 /**
- * Resolves the bearer token used to authenticate requests to the Hyvor API.
- *
- * Implement this to plug in a custom way of obtaining a token (ex: one
- * issued by an internal integration).
+ * Returns the bearer token for requests.
  */
 export interface TokenProvider {
     getToken(): Promise<string>;
 }
 
 /**
- * Returns a fixed, pre-obtained token (ex: a JWT issued by an internal
- * integration) on every call.
+ * Always returns the same token.
  */
 export class StaticTokenProvider implements TokenProvider {
     constructor(private readonly token: string) {
@@ -35,8 +31,7 @@ interface TokenExchangeResponse {
 }
 
 /**
- * Exchanges a Cloud API key for a short-lived JWT, caching it until shortly
- * before it expires.
+ * Exchanges a cloud API key for a short-lived token, and caches it.
  */
 export class CloudApiKeyTokenProvider implements TokenProvider {
 

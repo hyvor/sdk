@@ -77,11 +77,11 @@ final class ErrorMapper
         return is_array($decoded) ? $decoded : null;
     }
 
-    private static function retryAfterSeconds(ResponseInterface $response): ?int
+    public static function retryAfterSeconds(ResponseInterface $response): ?float
     {
         $header = $response->getHeaderLine('retry-after');
 
-        return $header !== '' && is_numeric($header) ? (int) $header : null;
+        return $header !== '' && is_numeric($header) ? (float) $header : null;
     }
 
     /**

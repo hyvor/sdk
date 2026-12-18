@@ -38,8 +38,8 @@ export interface WebsitesCreateResponse {
 
 export interface CreateModInput {
     user_id: number;
-    role?: string;
-    on_duplicate?: string;
+    role?: 'mod' | 'admin';
+    on_duplicate?: 'throw' | 'ignore';
 }
 
 export interface CreateWebsiteInput {
@@ -56,5 +56,5 @@ export interface DeleteModInput {
 
 export interface UpdateDomainsInput {
     domains?: string[];
-    operation?: string;
+    operation?: 'add' | 'set';
 }

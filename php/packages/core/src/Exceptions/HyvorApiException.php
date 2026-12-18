@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Exceptions;
 
 /**
- * Base class for all errors returned by the Hyvor API.
+ * Base class of every API error.
  */
 abstract class HyvorApiException extends \RuntimeException
 {
     /**
-     * @param array<mixed>|null $responseBody The decoded JSON error response body, if any.
+     * @param array<mixed>|null $responseBody
      */
     public function __construct(
         string $message,

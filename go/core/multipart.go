@@ -9,8 +9,7 @@ import (
 	"strings"
 )
 
-// UploadedFile is a file to upload in a multipart/form-data request (ex:
-// Blogs' Media.Upload).
+// UploadedFile is a file to upload (ex: with Blogs' Media.Upload).
 type UploadedFile struct {
 	Filename    string
 	Contents    []byte
@@ -19,8 +18,6 @@ type UploadedFile struct {
 
 var quoteEscaper = strings.NewReplacer("\\", "\\\\", `"`, "\\\"")
 
-// encodeMultipart encodes a generated multipart Input struct: UploadedFile
-// fields as files, every other field as a plain form field.
 func encodeMultipart(data any) ([]byte, string, error) {
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)

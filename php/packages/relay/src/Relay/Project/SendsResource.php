@@ -59,10 +59,10 @@ final class SendsResource
      * POST /api/console/sends
      *
      * @param array{
-     *     from: array<string, string>|string,
-     *     to: list<array<string, string>|string>|array<string, array<string, string>|string>|array<string, string>|string,
-     *     cc?: list<array<string, string>|string>|array<string, array<string, string>|string>|array<string, string>|string,
-     *     bcc?: list<array<string, string>|string>|array<string, array<string, string>|string>|array<string, string>|string,
+     *     from: string|array{email: string, name?: string|null},
+     *     to: string|array{email: string, name?: string|null}|list<string|array{email: string, name?: string|null}>,
+     *     cc?: string|array{email: string, name?: string|null}|list<string|array{email: string, name?: string|null}>,
+     *     bcc?: string|array{email: string, name?: string|null}|list<string|array{email: string, name?: string|null}>,
      *     subject?: string,
      *     body_html?: string|null,
      *     body_text?: string|null,

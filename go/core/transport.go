@@ -18,12 +18,8 @@ import (
 
 const baseRetryDelay = 200 * time.Millisecond
 
-// Transport executes API requests: builds the HTTP request, authenticates
-// it, retries on transient failures with exponential backoff, and maps error
-// responses to typed errors.
-//
-// It's shared by every resource of a product client. Depend on the product
-// client (ex: *talk.Client), not on Transport.
+// Transport sends API requests, retrying on 429, 5xx and network errors. Use
+// a product client (ex: *talk.Client) instead of using it directly.
 type Transport struct {
 	httpClient         HTTPClient
 	logger             *slog.Logger
@@ -36,8 +32,7 @@ type Transport struct {
 	sleep func(ctx context.Context, d time.Duration) error
 }
 
-// NewTransport builds a product-scoped Transport (ex: product "talk") from
-// the options every product client accepts.
+// NewTransport builds the Transport for a product, ex: "talk".
 func NewTransport(product string, opts ...Option) (*Transport, error) {
 	config := NewConfig(opts)
 
@@ -76,9 +71,6 @@ func NewTransport(product string, opts ...Option) (*Transport, error) {
 	}, nil
 }
 
-// resolveProductBaseURL resolves a product's own base URL (ex:
-// https://talk.hyvor.com) from the cloud instance (ex: https://hyvor.com),
-// by prepending the product's subdomain to the cloud instance's host.
 func resolveProductBaseURL(cloudInstance, product string) (string, error) {
 	u, err := url.Parse(cloudInstance)
 	if err != nil || u.Scheme == "" || u.Host == "" {
@@ -87,23 +79,19 @@ func resolveProductBaseURL(cloudInstance, product string) (string, error) {
 	return fmt.Sprintf("%s://%s.%s", u.Scheme, product, u.Host), nil
 }
 
-// Request sends a request authenticated with the client's org-level auth,
-// returning the raw response body on success.
+// Request sends a request with the client's org-level auth and returns the
+// response body.
 func (t *Transport) Request(ctx context.Context, method, path string, body any, opts []RequestOption) ([]byte, error) {
 	return t.Do(ctx, method, path, body, NewRequestOptions(opts), "", nil)
 }
 
-// RequestMultipart is Request for a multipart/form-data endpoint (ex: a
-// file upload), sending data's fields as form fields and files.
+// RequestMultipart is Request for a multipart/form-data endpoint.
 func (t *Transport) RequestMultipart(ctx context.Context, method, path string, data any, opts []RequestOption) ([]byte, error) {
 	return t.DoMultipart(ctx, method, path, data, NewRequestOptions(opts), "", nil)
 }
 
-// Do sends a request, returning the raw response body on success. A
-// non-empty apiKey (a resource-level API key) is used as the bearer token
-// instead of the client's org-level auth. headers are merged into the
-// request, with opts.Headers applied last so they always win. A nil body
-// sends no body.
+// Do sends a request and returns the response body. A non-empty apiKey is
+// used instead of the client's auth, and opts.Headers override headers.
 func (t *Transport) Do(
 	ctx context.Context,
 	method, path string,
@@ -123,8 +111,7 @@ func (t *Transport) Do(
 	return t.send(ctx, method, path, payload, "application/json", opts, apiKey, headers)
 }
 
-// DoMultipart is Do for a multipart/form-data endpoint (ex: a file upload),
-// sending data's fields as form fields and files.
+// DoMultipart is Do for a multipart/form-data endpoint.
 func (t *Transport) DoMultipart(
 	ctx context.Context,
 	method, path string,
@@ -202,8 +189,7 @@ func (t *Transport) send(
 	}
 }
 
-// encodeJSON is json.Marshal without HTML escaping, so HTML in a request
-// (ex: an email body) is sent as-is instead of as <... escapes.
+// json.Marshal escapes HTML, which would mangle an email body
 func encodeJSON(v any) ([]byte, error) {
 	var buf bytes.Buffer
 	encoder := json.NewEncoder(&buf)
@@ -245,10 +231,6 @@ func (t *Transport) buildRequest(
 		req.Header.Set("Content-Type", contentType)
 	}
 
-	// headers carries structural headers (a resource client's default
-	// headers, and product-specific ones like X-Newsletter-Id); optHeaders
-	// is the caller's per-call override and is applied last so it always
-	// wins.
 	for name, value := range headers {
 		req.Header.Set(name, value)
 	}

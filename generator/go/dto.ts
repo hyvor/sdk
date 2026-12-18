@@ -1,15 +1,10 @@
 import { OpenAPIV3 } from 'openapi-types';
-import { dtoClassName } from '../schema.ts';
+import { compareCodePoints } from '../helpers.ts';
+import { dtoClassName, isEnumSchema } from '../schema.ts';
 import { docLines, goExported, goIdentifierSuffix } from './names.ts';
-import { DtoNames, InlineEnums, isInlineEnum, isPointerable, resolveSchemaType, TypeContext, TypeMode } from './types.ts';
+import { DtoNames, InlineEnums, isInlineEnum, isPointerable, optType, resolveSchemaType, TypeContext, TypeMode } from './types.ts';
 import { GoFile, GoGeneratedFile } from './write.ts';
 
-/**
- * Maps every response and request Input schema name to its Go type name:
- * the "Object" suffix is dropped from response schemas (`WebsiteObject` =>
- * `Website`), exactly as the PHP and TS generators do, and Go initialism
- * casing is applied (`ApiKeyObject` => `APIKey`).
- */
 export function buildDtoNames(
     responses: Record<string, OpenAPIV3.SchemaObject>,
     requests: Record<string, OpenAPIV3.SchemaObject>,
@@ -23,11 +18,8 @@ export function buildDtoNames(
     return names;
 }
 
-/**
- * Struct field name per property. Two properties mapping to the same Go
- * name (ex: the spec listing both "subscribe_ip" and "subscribeIp") get the
- * later one suffixed with "_".
- */
+// two properties with the same Go name (ex: "subscribe_ip" and "subscribeIp")
+// get the later one suffixed with "_"
 function fieldNames(schema: OpenAPIV3.SchemaObject): Map<string, string> {
     const fields = new Map<string, string>();
     const used = new Set<string>();
@@ -44,12 +36,7 @@ function fieldNames(schema: OpenAPIV3.SchemaObject): Map<string, string> {
     return fields;
 }
 
-/**
- * Go has no anonymous enum types, so every inline string-enum property (ex:
- * `CreateModInput.role: {enum: ["mod", "admin"]}`) is hoisted to a named
- * type of its own, `{Struct}{Field}` (ex: `CreateModInputRole`), generated
- * like a named enum schema.
- */
+// Go has no inline enum types, so each gets a named type, `{Struct}{Field}` (ex: `CreateModInputRole`)
 export function hoistInlineEnums(
     schemas: Record<string, OpenAPIV3.SchemaObject>,
     names: DtoNames,
@@ -67,10 +54,6 @@ export function hoistInlineEnums(
     }
 
     return inlineEnums;
-}
-
-function isEnumSchema(schema: OpenAPIV3.SchemaObject): boolean {
-    return schema.type === 'string' && Array.isArray(schema.enum);
 }
 
 function renderEnum(typeName: string, schema: OpenAPIV3.SchemaObject): string {
@@ -115,21 +98,11 @@ function renderStruct(
         let type = resolveSchemaType(propSchema, file, context, mode);
         let tag = propName;
 
-        // a response body expresses "may be absent" with nullability, which
-        // already made the type a pointer where Go needs one. A request
-        // Input property absent from `required` means "omit this field":
-        // pointers (so a zero value like false/0 can still be sent) with
-        // omitempty, or omitzero for slices/maps/any, so an explicitly empty
-        // (non-nil) list still gets sent.
         if (mode === 'request' && !required.has(propName)) {
             if (isPointerable(type)) {
-                type = `*${type}`;
-                tag += ',omitempty';
-            } else if (type.startsWith('*') || type === 'any') {
-                tag += ',omitempty';
-            } else {
-                tag += ',omitzero';
+                type = optType(type, file);
             }
+            tag += type === 'any' ? ',omitempty' : ',omitzero';
         }
 
         const description = !('$ref' in propSchema) ? propSchema.description : undefined;
@@ -143,11 +116,6 @@ function renderStruct(
     return lines.join('\n');
 }
 
-/**
- * Generates `dto.go`: every response schema (as a `struct`, or a string type
- * plus constants for a string-enum schema), every request Input schema, and
- * every hoisted inline enum, sorted by name.
- */
 export function generateDtoFile(
     responses: Record<string, OpenAPIV3.SchemaObject>,
     requests: Record<string, OpenAPIV3.SchemaObject>,
@@ -173,9 +141,7 @@ export function generateDtoFile(
         blocks.push({ name: typeName, code: renderEnum(typeName, schema) });
     }
 
-    // plain code point order (not localeCompare), so the output doesn't
-    // depend on the machine's locale
-    blocks.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    blocks.sort((a, b) => compareCodePoints(a.name, b.name));
 
     return { relativePath: 'dto.go', content: file.render(blocks.map(block => block.code).join('\n\n')) };
 }

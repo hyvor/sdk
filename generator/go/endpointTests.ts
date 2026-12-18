@@ -1,4 +1,4 @@
-import { isIdFromApiKey, ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
+import { ProcessedSchema, ProductConfig, resourceIdParam } from '../schema.ts';
 import { requiredQuerySample, Sample, SAMPLE_ID, SAMPLE_PATH_STRING, SAMPLE_STRING, sampledPath } from '../testSamples.ts';
 import { multipartKey, queryKey } from './methodGen.ts';
 import { goExported } from './names.ts';
@@ -37,7 +37,7 @@ export function generateEndpointsTestFile(
         const { endpoint } = row;
         const args = [
             'ctx',
-            ...endpoint.pathParams.map(param => (param.phpType === 'int' ? String(SAMPLE_ID) : JSON.stringify(SAMPLE_PATH_STRING))),
+            ...endpoint.pathParams.map(param => (param.type === 'int' ? String(SAMPLE_ID) : JSON.stringify(SAMPLE_PATH_STRING))),
             ...(endpoint.requestSchemaName ? [`${pkg}.${names[endpoint.requestSchemaName]}{}`] : []),
             ...(endpoint.multipartSchema ? [`${pkg}.${names[multipartKey(endpoint)]}{}`] : []),
             ...(endpoint.queryParams.length > 0 ? [`${pkg}.${names[queryKey(endpoint)]}{${renderFields(requiredQuerySample(endpoint, registry))}}`] : []),
@@ -52,9 +52,9 @@ export function generateEndpointsTestFile(
         return `\t\t{${JSON.stringify(row.label)}, ${fn}, ${JSON.stringify(endpoint.httpMethod)}, ${JSON.stringify(sampledPath(endpoint, registry))}, ${JSON.stringify(body)}, ${JSON.stringify(response)}, ${row.org}},`;
     });
 
-    const id = resourceIdParam(config).stringOnly ? SAMPLE_STRING : SAMPLE_ID;
+    const id = resourceIdParam(config)?.stringOnly ? SAMPLE_STRING : SAMPLE_ID;
     const resourcePrefix = config.scope === 'path' ? `${config.pathPrefix}/${id}` : '';
-    const headerAssertion = config.scope === 'header'
+    const headerAssertion = config.scope !== 'path'
         ? [
             `\t\t\twantHeader := ${JSON.stringify(String(id))}`,
             '\t\t\tif c.org {',
@@ -68,7 +68,7 @@ export function generateEndpointsTestFile(
     const strings = file.use('strings');
     const testing = file.use('testing');
 
-    const resourceArg = isIdFromApiKey(config)
+    const resourceArg = config.scope === 'key'
         ? `${file.use(CORE_IMPORT)}.WithDefaultHeaders(map[string]string{${JSON.stringify(config.headerName)}: ${JSON.stringify(String(id))}})`
         : JSON.stringify(id);
 

@@ -6,9 +6,9 @@ namespace Hyvor\Sdk\Blogs\Blog;
 
 use Hyvor\Sdk\Blogs\Blog;
 use Hyvor\Sdk\Blogs\Dto\User;
+use Hyvor\Sdk\Blogs\Dto\UserVariant;
 use Hyvor\Sdk\Blogs\Dto\UsersCheckSlugAvailabilityResponse;
 use Hyvor\Sdk\Blogs\Dto\UsersListResponse;
-use Hyvor\Sdk\Blogs\Dto\UserVariant;
 use Hyvor\Sdk\Exceptions\HyvorApiException;
 use Hyvor\Sdk\Http\QueryString;
 use Hyvor\Sdk\RequestOptions;

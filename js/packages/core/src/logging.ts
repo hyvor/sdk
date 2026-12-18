@@ -1,8 +1,5 @@
 /**
- * A minimal, standard logging interface (a pared-down PSR-3): the SDK only
- * ever logs at `debug` (request/response tracing) and `warning` (retries)
- * level. Implement this to plug in your own logger (`console`, pino, winston,
- * ...).
+ * The SDK logs retries as warnings, and request tracing as debug.
  */
 export interface Logger {
     debug(message: string, context?: Record<string, unknown>): void;
@@ -10,8 +7,7 @@ export interface Logger {
 }
 
 /**
- * The default logger: discards everything. Passed when no `logger` option is
- * given.
+ * The default logger, which discards everything.
  */
 export class NullLogger implements Logger {
     debug(): void {

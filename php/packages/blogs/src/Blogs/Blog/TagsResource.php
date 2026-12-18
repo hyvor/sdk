@@ -6,8 +6,8 @@ namespace Hyvor\Sdk\Blogs\Blog;
 
 use Hyvor\Sdk\Blogs\Blog;
 use Hyvor\Sdk\Blogs\Dto\Tag;
-use Hyvor\Sdk\Blogs\Dto\TagsCheckSlugAvailabilityResponse;
 use Hyvor\Sdk\Blogs\Dto\TagVariant;
+use Hyvor\Sdk\Blogs\Dto\TagsCheckSlugAvailabilityResponse;
 use Hyvor\Sdk\Exceptions\HyvorApiException;
 use Hyvor\Sdk\Http\QueryString;
 use Hyvor\Sdk\RequestOptions;

@@ -1,6 +1,5 @@
-// Package coretest provides test helpers for code using the Hyvor SDK: a
-// queue-driven fake HTTP client to pass to a product client via
-// core.WithHTTPClient, so API calls can be tested without a network.
+// Package coretest has a fake HTTP client, to test code that uses the SDK
+// without a network:
 //
 //	http := coretest.NewFakeHTTPClient()
 //	http.QueueJSON(200, map[string]any{"id": 1, "name": "My Blog"})
@@ -46,9 +45,8 @@ type Response struct {
 	Body       []byte
 }
 
-// JSONResponse builds a JSON Response, mirroring how the real API responds.
-// It panics if data can't be encoded. extraHeaders are optional name/value
-// pairs (ex: "Retry-After", "5").
+// JSONResponse builds a JSON Response. extraHeaders are name/value pairs (ex:
+// "Retry-After", "5"). It panics if data can't be encoded.
 func JSONResponse(statusCode int, data any, extraHeaders ...string) Response {
 	body, err := json.Marshal(data)
 	if err != nil {
@@ -63,10 +61,8 @@ func JSONResponse(statusCode int, data any, extraHeaders ...string) Response {
 	return Response{StatusCode: statusCode, Header: header, Body: body}
 }
 
-// FakeHTTPClient is a queue-driven core.HTTPClient test double: queue up
-// responses (or errors) in the order requests are expected to be sent, then
-// assert against the requests that were actually made. Safe for
-// concurrent use.
+// FakeHTTPClient returns queued responses (or errors) in order, and records
+// the requests sent. It's safe for concurrent use.
 type FakeHTTPClient struct {
 	mu       sync.Mutex
 	queue    []any // Response | error

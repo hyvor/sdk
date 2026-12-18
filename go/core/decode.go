@@ -10,8 +10,7 @@ import (
 	"strings"
 )
 
-// Decode decodes a JSON response body into a new T. An empty body decodes to
-// T's zero value.
+// Decode decodes a response body. An empty body gives T's zero value.
 func Decode[T any](raw []byte) (*T, error) {
 	v := new(T)
 	if isEmptyBody(raw) {
@@ -23,8 +22,7 @@ func Decode[T any](raw []byte) (*T, error) {
 	return v, nil
 }
 
-// DecodeList decodes a JSON array response body. An empty (or null) body
-// decodes to an empty, non-nil slice.
+// DecodeList decodes a list response body. An empty body gives an empty slice.
 func DecodeList[T any](raw []byte) ([]T, error) {
 	list := []T{}
 	if isEmptyBody(raw) {
@@ -39,9 +37,7 @@ func DecodeList[T any](raw []byte) ([]T, error) {
 	return list, nil
 }
 
-// DecodeRaw decodes a JSON response body of an endpoint with no typed
-// response schema, as encoding/json decodes into an any (map[string]any,
-// []any, float64, ...). An empty body decodes to nil.
+// DecodeRaw decodes a response body with no typed schema. An empty body gives nil.
 func DecodeRaw(raw []byte) (any, error) {
 	if isEmptyBody(raw) {
 		return nil, nil
@@ -57,14 +53,10 @@ func isEmptyBody(raw []byte) bool {
 	return len(bytes.TrimSpace(raw)) == 0
 }
 
-// Map is a free-form JSON object in a response DTO.
-//
-// It decodes like a map[string]V, except that it also accepts an empty JSON
-// array: the API (written in PHP) encodes an empty object as [] in some
-// responses.
+// Map is a JSON object in a response. It also accepts [], which the API sends
+// for some empty objects.
 type Map[V any] map[string]V
 
-// UnmarshalJSON implements json.Unmarshaler.
 func (m *Map[V]) UnmarshalJSON(data []byte) error {
 	trimmed := bytes.TrimSpace(data)
 
@@ -93,15 +85,11 @@ func (m *Map[V]) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// List is a list in a response DTO.
-//
-// It decodes like a []T, except that it also accepts a JSON object: the API
-// (written in PHP) encodes a list whose keys aren't sequential (ex: after
-// items were filtered out) as an object, ex: {"0": 1, "2": 3}. Its values
-// are taken in key order (numerically, for numeric keys).
+// List is a list in a response. It also accepts an object, which the API sends
+// for a list with gaps in its keys (ex: {"0": 1, "2": 3}). Values are taken
+// in key order.
 type List[T any] []T
 
-// UnmarshalJSON implements json.Unmarshaler.
 func (l *List[T]) UnmarshalJSON(data []byte) error {
 	trimmed := bytes.TrimSpace(data)
 
@@ -138,8 +126,7 @@ func (l *List[T]) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// compareListKeys orders numeric keys numerically ("2" before "10"), and
-// any other keys after them, lexically.
+// numeric keys come first, in numeric order ("2" before "10")
 func compareListKeys(a, b string) int {
 	na, errA := strconv.Atoi(a)
 	nb, errB := strconv.Atoi(b)

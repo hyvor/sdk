@@ -13,20 +13,15 @@ import (
 	"time"
 )
 
-// TokenProvider resolves the bearer token used to authenticate requests to
-// the Hyvor API.
-//
-// Implement this to plug in a custom way of obtaining a token (ex: one
-// issued by an internal integration). It must be safe for concurrent use.
+// TokenProvider returns the bearer token for requests. It must be safe for
+// concurrent use.
 type TokenProvider interface {
 	Token(ctx context.Context) (string, error)
 }
 
-// StaticTokenProvider returns a fixed, pre-obtained token (ex: a JWT issued
-// by an internal integration) on every call.
+// StaticTokenProvider always returns the same token.
 type StaticTokenProvider string
 
-// Token returns the static token.
 func (p StaticTokenProvider) Token(context.Context) (string, error) {
 	return string(p), nil
 }
@@ -37,12 +32,9 @@ const (
 	defaultTokenExpires = time.Hour
 )
 
-// CloudAPIKeyTokenProvider exchanges a Cloud API key for a short-lived JWT,
-// caching it until shortly before it expires. It's safe for concurrent use.
-//
-// Product clients build one automatically for WithCloudAPIKey. Build one
-// yourself only to share a single token between the clients of several
-// products, via WithTokenProvider.
+// CloudAPIKeyTokenProvider exchanges a cloud API key for a short-lived token
+// and caches it. WithCloudAPIKey builds one for you, so build one yourself
+// only to share it between the clients of several products.
 type CloudAPIKeyTokenProvider struct {
 	cloudAPIKey   string
 	cloudInstance string
@@ -55,9 +47,8 @@ type CloudAPIKeyTokenProvider struct {
 	now       func() time.Time
 }
 
-// NewCloudAPIKeyTokenProvider builds a CloudAPIKeyTokenProvider. Of opts,
-// only WithCloudInstance, WithHTTPClient (and the timeouts), and WithLogger
-// apply; the rest are ignored.
+// NewCloudAPIKeyTokenProvider only uses the WithCloudInstance, WithHTTPClient,
+// timeout and WithLogger options.
 func NewCloudAPIKeyTokenProvider(cloudAPIKey string, opts ...Option) *CloudAPIKeyTokenProvider {
 	config := NewConfig(opts)
 
@@ -70,8 +61,6 @@ func NewCloudAPIKeyTokenProvider(cloudAPIKey string, opts ...Option) *CloudAPIKe
 	}
 }
 
-// Token returns the cached token, exchanging the cloud API key for a new one
-// if there's none or it's about to expire.
 func (p *CloudAPIKeyTokenProvider) Token(ctx context.Context) (string, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

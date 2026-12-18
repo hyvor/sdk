@@ -1,6 +1,6 @@
 import type { Blog } from '../Blog.js';
-import type { CreatePostInput, CreatePostVariantInput, DeletePostVariantInput, Post, PostList, PostsCheckSlugAvailabilityResponse, PostVariant, PublishPostVariantInput, UpdatePostAuthorsInput, UpdatePostInput, UpdatePostTagsInput, UpdatePostVariantInput } from '../Dto.js';
-import { buildQueryString, type RequestOptions } from '@hyvor/sdk-core';
+import type { CreatePostInput, CreatePostVariantInput, DeletePostVariantInput, Post, PostList, PostVariant, PostsCheckSlugAvailabilityResponse, PublishPostVariantInput, UpdatePostAuthorsInput, UpdatePostInput, UpdatePostTagsInput, UpdatePostVariantInput } from '../Dto.js';
+import { type RequestOptions, buildQueryString } from '@hyvor/sdk-core';
 
 /**
  * `client.blog(subdomain).posts`

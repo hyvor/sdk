@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Exceptions;
 
 /**
- * Thrown when a request could not be sent at all (connection failure,
- * timeout, DNS error, etc), as opposed to the server returning an error
- * status.
+ * Thrown when a request couldn't be sent (connection failure, timeout, ...).
  */
 final class NetworkException extends HyvorApiException
 {

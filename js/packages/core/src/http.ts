@@ -15,14 +15,6 @@ import { VERSION } from './version.js';
 
 const BASE_RETRY_DELAY_MS = 200;
 
-// --- HTTP client -----------------------------------------------------------
-
-/**
- * A single HTTP request to send. Deliberately narrower than the DOM
- * `Request`/`fetch()` signature (a plain string body, a plain header map) so
- * that implementing {@link HttpClient} against a non-fetch stack (ex: Node's
- * `http`, a test double) doesn't require constructing DOM types.
- */
 export interface HttpRequest {
     method: string;
     url: string;
@@ -33,23 +25,20 @@ export interface HttpRequest {
 
 export interface HttpResponse {
     status: number;
-    /** Header names are lower-cased, matching the Fetch `Headers` iteration order/casing. */
+    /** lower-cased names */
     headers: Record<string, string>;
     body: string;
 }
 
 /**
- * A customizable, standard HTTP client interface. Implement this to plug in
- * your own HTTP stack, or to mock/record requests in tests (see
- * `FakeHttpClient` in `testing.ts`).
+ * Sends HTTP requests. Implement it to use your own HTTP stack.
  */
 export interface HttpClient {
     send(request: HttpRequest): Promise<HttpResponse>;
 }
 
 /**
- * The default {@link HttpClient}: a thin wrapper around the global `fetch`
- * (available natively in Node >= 18, browsers, and other modern runtimes).
+ * The default {@link HttpClient}, using the global `fetch`.
  */
 export class FetchHttpClient implements HttpClient {
     async send(request: HttpRequest): Promise<HttpResponse> {
@@ -71,8 +60,6 @@ export class FetchHttpClient implements HttpClient {
         };
     }
 }
-
-// --- Error mapping -----------------------------------------------------------
 
 /**
  * @internal
@@ -148,13 +135,7 @@ function normalizeValidationErrors(body: unknown): Record<string, string[]> {
     return normalized;
 }
 
-// --- Product base URL -----------------------------------------------------------
-
 /**
- * Resolves a product's own base URL (ex: `https://talk.hyvor.com`) from the
- * configured cloud instance (ex: `https://hyvor.com`), by prepending the
- * product's subdomain to the cloud instance's host.
- *
  * @internal
  */
 export function resolveProductBaseUrl(cloudInstance: string, product: string): string {
@@ -162,10 +143,8 @@ export function resolveProductBaseUrl(cloudInstance: string, product: string): s
     return `${url.protocol}//${product}.${url.host}`;
 }
 
-// --- Multipart -----------------------------------------------------------
-
 /**
- * A file to upload in a `multipart/form-data` request.
+ * A file to upload.
  */
 export interface UploadedFile {
     filename: string;
@@ -197,12 +176,7 @@ function buildFormData(
     return form;
 }
 
-// --- Query string --------------------------------------------------------
-
 /**
- * Builds a request path's query string (ex: `?limit=10&tags[]=a&tags[]=b`)
- * from an endpoint's query parameters, skipping nulls and undefined.
- *
  * @internal
  */
 export function buildQueryString(query: object): string {
@@ -226,8 +200,6 @@ export function buildQueryString(query: object): string {
     return pairs.length === 0 ? '' : '?' + pairs.join('&');
 }
 
-// --- Transport -----------------------------------------------------------
-
 export interface TransportConfig {
     httpClient: HttpClient;
     logger: Logger;
@@ -239,9 +211,7 @@ export interface TransportConfig {
 }
 
 /**
- * Executes API requests: builds the HTTP request, authenticates it, retries
- * on transient failures with exponential backoff, and maps error responses
- * to typed exceptions.
+ * Sends API requests, retrying on 429, 5xx and network errors.
  *
  * @internal
  */
@@ -251,13 +221,7 @@ export class Transport {
     }
 
     /**
-     * Casts a decoded JSON value to `T`. Unlike the PHP SDK (which
-     * reflection-denormalizes into real DTO classes), TS response DTOs are
-     * plain interfaces with no runtime representation, and the API's JSON
-     * field names already match a DTO's property names one-to-one - so
-     * there's no transformation to perform, only a compile-time assertion
-     * that the caller (a generated resource method) knows the endpoint's
-     * true response shape.
+     * DTOs are plain interfaces, so this only casts.
      */
     denormalize<T>(data: unknown): T {
         return data as T;
@@ -282,9 +246,6 @@ export class Transport {
     }
 
     /**
-     * Sends a `multipart/form-data` request, for endpoints that accept file
-     * uploads.
-     *
      * @throws HyvorApiException
      */
     async requestMultipart(
@@ -309,23 +270,21 @@ export class Transport {
         const maxAttempts = Math.max(1, options?.retryMaxAttempts ?? this.config.defaultRetryMaxAttempts);
         const backoffFactor = options?.retryBackoffFactor ?? this.config.defaultRetryBackoffFactor;
 
-        let lastException: HyvorApiException | null = null;
-
-        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        for (let attempt = 1; ; attempt++) {
             const request = await buildRequest();
             let response: HttpResponse;
 
             try {
                 response = await this.config.httpClient.send(request);
             } catch (e) {
-                lastException = new NetworkException(e instanceof Error ? e.message : String(e), { cause: e });
+                const exception = new NetworkException(e instanceof Error ? e.message : String(e), { cause: e });
 
                 if (attempt < maxAttempts) {
-                    await this.waitBeforeRetry(attempt, backoffFactor, null, lastException.message);
+                    await this.waitBeforeRetry(attempt, backoffFactor, null, exception.message);
                     continue;
                 }
 
-                throw lastException;
+                throw exception;
             }
 
             if (response.status >= 200 && response.status < 300) {
@@ -335,15 +294,12 @@ export class Transport {
             const exception = mapErrorResponse(response, request.method, request.url);
 
             if (isRetryable(response.status) && attempt < maxAttempts) {
-                lastException = exception;
                 await this.waitBeforeRetry(attempt, backoffFactor, response, exception.message);
                 continue;
             }
 
             throw exception;
         }
-
-        throw lastException ?? new NetworkException('Request failed after retries.');
     }
 
     private async buildRequest(
@@ -360,10 +316,6 @@ export class Transport {
             'User-Agent': this.config.userAgent,
         };
 
-        // extraHeaders carries structural headers (client-level default
-        // headers from Talk's website(), and endpoint-specific ones like
-        // X-Newsletter-Id); options.headers is the caller's per-call
-        // override and is applied last so it always wins.
         for (const [name, value] of Object.entries({ ...extraHeaders, ...(options?.headers ?? {}) })) {
             headers[name] = value;
         }
@@ -404,9 +356,9 @@ export class Transport {
     }
 
     private computeBackoffDelayMs(attempt: number, backoffFactor: number, response: HttpResponse | null): number {
-        const retryAfter = response?.headers['retry-after'];
-        if (retryAfter !== undefined && retryAfter !== '' && !isNaN(Number(retryAfter))) {
-            return Number(retryAfter) * 1000;
+        const retryAfter = response ? retryAfterSeconds(response) : null;
+        if (retryAfter !== null) {
+            return retryAfter * 1000;
         }
 
         return Math.round(BASE_RETRY_DELAY_MS * backoffFactor ** (attempt - 1));
@@ -422,8 +374,6 @@ function sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// --- Transport builder -----------------------------------------------------------
-
 export interface TransportBuilderOptions {
     product: string;
     cloudApiKey?: string | null;
@@ -437,12 +387,6 @@ export interface TransportBuilderOptions {
 }
 
 /**
- * Builds a product-scoped {@link Transport} from the friendly options every
- * product client accepts (cloudApiKey, httpClient, ...). Each product
- * client's constructor delegates here (via `HyvorBaseClient`) so the
- * discovery/auth wiring lives in one place instead of being duplicated per
- * product.
- *
  * @internal
  */
 export function buildTransport(options: TransportBuilderOptions): Transport {
