@@ -65,7 +65,7 @@ func (r *BlogMediaResource) Delete(ctx context.Context, id int, opts ...core.Req
 
 // Update: Update media
 //
-// Updates the details of a media file, such as its name.
+// Renames a media file.
 //
 // PATCH /api/console/v0/blog/{subdomain}/media/{id}
 func (r *BlogMediaResource) Update(ctx context.Context, id int, data UpdateMediaInput, opts ...core.RequestOption) (*Media, error) {

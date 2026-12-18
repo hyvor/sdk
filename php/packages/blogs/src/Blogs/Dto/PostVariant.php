@@ -10,7 +10,7 @@ final class PostVariant
         public readonly int $id,
         public readonly int $language_id,
         public readonly ?string $slug,
-        public readonly string $status,
+        public readonly PostVariantStatus $status,
         public readonly string $url,
         public readonly ?string $content,
         public readonly ?string $title,

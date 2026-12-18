@@ -13,7 +13,7 @@ export enum AiModel {
 export interface ApiKey {
     id: number;
     name: string;
-    type: string;
+    type: ApiKeyType;
     api_key: string;
 }
 
@@ -29,7 +29,7 @@ export interface BlogGetResponse {
     tags: Tag[];
     languages: Language[];
     integrations: Record<string, unknown>;
-    scopes: string[];
+    scopes: Scope[];
 }
 
 export enum BlogHostingAt {
@@ -40,7 +40,7 @@ export enum BlogHostingAt {
 
 export interface BlogList {
     id: number;
-    role: string;
+    role: UserRole;
     is_blocked: boolean;
     name: string;
     subdomain: string;
@@ -183,6 +183,12 @@ export interface NavigationVariant {
     name: string | null;
 }
 
+export enum PostContentFormat {
+    MARKDOWN = 'markdown',
+    HTML = 'html',
+    JSON = 'json',
+}
+
 export interface PostList {
     id: number;
     created_at: number;
@@ -193,10 +199,10 @@ export interface PostList {
     slug: string | null;
     url: string | null;
     title: string | null;
-    link_analysis: Record<string, Record<string, unknown> | null>;
+    link_analysis: Record<string, number>;
     variants: PostVariantSummary[];
-    tags: (Record<string, boolean | string>)[];
-    authors: (Record<string, string | null>)[];
+    tags: Record<string, unknown>[];
+    authors: Record<string, unknown>[];
 }
 
 export interface Post {
@@ -219,11 +225,16 @@ export interface PostsCheckSlugAvailabilityResponse {
     available: boolean;
 }
 
+export interface PostsGetPostVariantResponse {
+    variant: PostVariant;
+    document: Record<string, unknown>;
+}
+
 export interface PostVariant {
     id: number;
     language_id: number;
     slug: string | null;
-    status: string;
+    status: PostVariantStatus;
     url: string;
     content: string | null;
     title: string | null;
@@ -232,14 +243,20 @@ export interface PostVariant {
     published_at: number | null;
     seo_primary_keyword: string | null;
     seo_secondary_keywords: string[];
-    link_analysis: Record<string, Record<string, unknown> | null>;
+    link_analysis: Record<string, number>;
     seo_score: number | null;
+}
+
+export enum PostVariantStatus {
+    PUBLISHED = 'published',
+    DRAFT = 'draft',
+    SCHEDULED = 'scheduled',
 }
 
 export interface PostVariantSummary {
     id: number;
     language_id: number;
-    status: string;
+    status: PostVariantStatus;
     updated_at: number | null;
     content_updated_at: number | null;
     words: number | null;
@@ -268,6 +285,42 @@ export interface Route {
     posts_filter: string | null;
     content_type: string | null;
     is_enabled: boolean;
+}
+
+export enum Scope {
+    BLOG_READ = 'blog.read',
+    BLOG_WRITE = 'blog.write',
+    BLOG_DELETE = 'blog.delete',
+    POSTS_READ = 'posts.read',
+    POSTS_WRITE = 'posts.write',
+    POSTS_PUBLISH_OWN = 'posts.publish.own',
+    POSTS_PUBLISH_ALL = 'posts.publish.all',
+    USERS_READ = 'users.read',
+    USERS_ADD = 'users.add',
+    USERS_WRITE = 'users.write',
+    TAGS_READ = 'tags.read',
+    TAGS_WRITE = 'tags.write',
+    LANGUAGES_READ = 'languages.read',
+    LANGUAGES_WRITE = 'languages.write',
+    MEDIA_UPLOAD = 'media.upload',
+    MEDIA_MANAGE = 'media.manage',
+    NAVIGATIONS_READ = 'navigations.read',
+    NAVIGATIONS_WRITE = 'navigations.write',
+    ROUTES_READ = 'routes.read',
+    ROUTES_WRITE = 'routes.write',
+    REDIRECTS_READ = 'redirects.read',
+    REDIRECTS_WRITE = 'redirects.write',
+    WEBHOOKS_READ = 'webhooks.read',
+    WEBHOOKS_WRITE = 'webhooks.write',
+    API_KEYS_READ = 'api_keys.read',
+    API_KEYS_WRITE = 'api_keys.write',
+    THEMES_READ = 'themes.read',
+    THEMES_WRITE = 'themes.write',
+    IMPORT_MANAGE = 'import.manage',
+    EXPORT_MANAGE = 'export.manage',
+    LINK_ANALYSIS_MANAGE = 'link_analysis.manage',
+    INTEGRATIONS_MANAGE = 'integrations.manage',
+    AI_USE = 'ai.use',
 }
 
 export enum SeoExternalLinksFollow {
@@ -393,7 +446,7 @@ export enum WebhookEvent {
 export interface Webhook {
     id: number;
     url: string;
-    events: string[];
+    events: WebhookEvent[];
     secret: string;
 }
 
@@ -533,6 +586,11 @@ export interface GetPostsInput {
     offset?: number;
 }
 
+export interface GetPostVariantInput {
+    language_id?: number | null;
+    format?: PostContentFormat;
+}
+
 export interface GetRedirectsInput {
     search?: string | null;
     limit?: number;
@@ -633,7 +691,7 @@ export interface UpdatePostAuthorsInput {
 }
 
 export interface UpdatePostInput {
-    is_featured: boolean;
+    is_featured?: boolean | null;
     canonical_url?: string | null;
     featured_image_url?: string | null;
     code_head?: string | null;
@@ -646,14 +704,17 @@ export interface UpdatePostTagsInput {
 
 export interface UpdatePostVariantInput {
     language_id: number;
+    content?: string | null;
+    format?: PostContentFormat;
+    base_version?: number | null;
     slug?: string | null;
     title?: string | null;
     description?: string | null;
-    seo_primary_keyword?: boolean | string | null;
+    seo_primary_keyword?: string | null;
     seo_secondary_keywords?: string[] | null;
     redirect_on_slug_change?: boolean;
-    content_updated_at?: boolean | number | null;
-    published_at?: boolean | number | null;
+    content_updated_at?: number | null;
+    published_at?: number | null;
     seo_score?: number | null;
 }
 
@@ -664,9 +725,9 @@ export interface UpdateRedirectInput {
 }
 
 export interface UpdateRouteInput {
-    name: string;
-    match: string;
-    template: string;
+    name?: string | null;
+    match?: string | null;
+    template?: string | null;
     posts_filter?: string | null;
     content_type?: string | null;
 }

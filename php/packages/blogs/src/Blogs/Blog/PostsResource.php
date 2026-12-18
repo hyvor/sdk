@@ -8,6 +8,7 @@ use Hyvor\Sdk\Blogs\Blog;
 use Hyvor\Sdk\Blogs\Dto\Post;
 use Hyvor\Sdk\Blogs\Dto\PostList;
 use Hyvor\Sdk\Blogs\Dto\PostsCheckSlugAvailabilityResponse;
+use Hyvor\Sdk\Blogs\Dto\PostsGetPostVariantResponse;
 use Hyvor\Sdk\Blogs\Dto\PostVariant;
 use Hyvor\Sdk\Exceptions\HyvorApiException;
 use Hyvor\Sdk\Http\QueryString;
@@ -112,7 +113,7 @@ final class PostsResource
      * PATCH /post/{id}
      *
      * @param array{
-     *     is_featured: bool,
+     *     is_featured?: bool|null,
      *     canonical_url?: string|null,
      *     featured_image_url?: string|null,
      *     code_head?: string|null,
@@ -126,6 +127,27 @@ final class PostsResource
         $result = $this->client->request('PATCH', $this->client->path('/post/' . $id), $data, $options);
 
         return $this->client->transport->denormalize($result, Post::class);
+    }
+
+    /**
+     * Get a post variant
+     *
+     * Returns a post variant with its working (draft) content in the requested format. Pass the returned `document.version` as `base_version` when updating to detect conflicts.
+     *
+     * GET /post/{id}/variant
+     *
+     * @param array{
+     *     language_id?: int|null,
+     *     format?: 'markdown'|'html'|'json',
+     * } $query
+     *
+     * @throws HyvorApiException
+     */
+    public function getPostVariant(int $id, array $query = [], ?RequestOptions $options = null): PostsGetPostVariantResponse
+    {
+        $result = $this->client->request('GET', $this->client->path('/post/' . $id . '/variant') . QueryString::build($query), null, $options);
+
+        return $this->client->transport->denormalize($result, PostsGetPostVariantResponse::class);
     }
 
     /**
@@ -169,20 +191,23 @@ final class PostsResource
     /**
      * Update a post variant
      *
-     * Updates the content or settings of a post variant. Only the provided fields are updated.
+     * Updates the draft content or settings of a post variant. Only the provided fields are updated. `content` replaces the whole draft document (it is not published). If `base_version` is set and the document has changed since, the request fails with 409 and nothing is updated.
      *
      * PATCH /post/{id}/variant
      *
      * @param array{
      *     language_id: int,
+     *     content?: string|null,
+     *     format?: 'markdown'|'html'|'json',
+     *     base_version?: int|null,
      *     slug?: string|null,
      *     title?: string|null,
      *     description?: string|null,
-     *     seo_primary_keyword?: bool|string|null,
+     *     seo_primary_keyword?: string|null,
      *     seo_secondary_keywords?: list<string>|null,
      *     redirect_on_slug_change?: bool,
-     *     content_updated_at?: bool|int|null,
-     *     published_at?: bool|int|null,
+     *     content_updated_at?: int|null,
+     *     published_at?: int|null,
      *     seo_score?: int|null,
      * } $data
      *

@@ -29,7 +29,7 @@ func (r *BlogAPIKeysResource) List(ctx context.Context, opts ...core.RequestOpti
 
 // Create: Create an API key
 //
-// Creates a new API key with the given scopes. The key value is only returned in this response.
+// Creates a new API key. `console` keys are granted all Console API scopes; `delivery` keys are for the Delivery API.
 //
 // POST /api/console/v0/blog/{subdomain}/api-key
 func (r *BlogAPIKeysResource) Create(ctx context.Context, data CreateAPIKeyInput, opts ...core.RequestOption) (*APIKey, error) {
