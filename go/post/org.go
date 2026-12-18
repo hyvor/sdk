@@ -11,13 +11,13 @@ import (
 // Requires org-level auth (a cloud API key or token provider), since it
 // is not scoped to a single resource.
 type Org struct {
-	Domain      *OrgDomainResource
+	Domains     *OrgDomainsResource
 	Newsletters *OrgNewslettersResource
 }
 
 func newOrg(transport *core.Transport) *Org {
 	return &Org{
-		Domain:      &OrgDomainResource{transport: transport},
+		Domains:     &OrgDomainsResource{transport: transport},
 		Newsletters: &OrgNewslettersResource{transport: transport},
 	}
 }

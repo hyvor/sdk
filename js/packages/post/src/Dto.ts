@@ -20,7 +20,7 @@ export interface Domain {
     relay_error_message: string | null;
 }
 
-export interface DomainVerifyResponse {
+export interface DomainsVerifyResponse {
     data: Record<string, unknown>;
     domain: Domain;
 }
@@ -34,6 +34,7 @@ export interface Issue {
     id: number;
     uuid: string;
     created_at: number;
+    updated_at: number;
     subject: string | null;
     content: string | null;
     sending_profile_id: number;
@@ -47,6 +48,10 @@ export interface Issue {
     from_name: string | null;
     reply_to_email: string | null;
     sendable_subscribers_count: number;
+    delivered_rate: number | null;
+    bounce_rate: number | null;
+    unsubscribe_rate: number | null;
+    complaint_rate: number | null;
 }
 
 export interface IssuesGetReportResponse {
@@ -66,6 +71,10 @@ export interface IssuesPreviewResponse {
 
 export interface IssuesSendTestResponse {
     success_count: number;
+}
+
+export interface IssuesStats {
+    by_status: Record<string, number>;
 }
 
 export enum IssueStatus {
@@ -391,6 +400,20 @@ export interface DeleteUserInput {
     id?: number | null;
 }
 
+export interface GetDomainsInput {
+    limit?: number;
+    offset?: number;
+    search?: string | null;
+    verified?: boolean;
+}
+
+export interface GetIssuesInput {
+    limit?: number;
+    offset?: number;
+    status?: IssueStatus | null;
+    search?: string | null;
+}
+
 export interface ImportInput {
     mapping: Record<string, string | null>;
 }
@@ -428,6 +451,55 @@ export interface UpdateListInput {
 export interface UpdateNewsletterInput {
     name: string;
     subdomain: string;
+    id: number;
+    created_at: number;
+    language_code?: string | null;
+    is_rtl: boolean;
+    metadata: Record<string, string>;
+    address?: string | null;
+    unsubscribe_text?: string | null;
+    branding?: boolean;
+    template_color_accent?: string | null;
+    template_color_accent_text?: string | null;
+    template_color_background?: string | null;
+    template_color_background_text?: string | null;
+    template_color_box?: string | null;
+    template_color_box_text?: string | null;
+    template_box_shadow?: string | null;
+    template_box_radius?: string | null;
+    template_box_border?: string | null;
+    template_font_family?: string | null;
+    template_font_size?: string | null;
+    template_font_weight?: string | null;
+    template_font_weight_heading?: string | null;
+    template_font_line_height?: string | null;
+    form_title?: string | null;
+    form_description?: string | null;
+    form_footer_text?: string | null;
+    form_button_text?: string | null;
+    form_success_message?: string | null;
+    form_width?: number | null;
+    form_custom_css?: string | null;
+    form_color_light_text?: string | null;
+    form_color_light_text_light?: string | null;
+    form_color_light_accent?: string | null;
+    form_color_light_accent_text?: string | null;
+    form_color_light_input?: string | null;
+    form_color_light_input_text?: string | null;
+    form_light_input_box_shadow?: string | null;
+    form_light_input_border?: string | null;
+    form_light_border_radius?: number | null;
+    form_color_dark_text?: string | null;
+    form_color_dark_text_light?: string | null;
+    form_color_dark_accent?: string | null;
+    form_color_dark_accent_text?: string | null;
+    form_color_dark_input?: string | null;
+    form_color_dark_input_text?: string | null;
+    form_dark_input_box_shadow?: string | null;
+    form_dark_input_border?: string | null;
+    form_dark_border_radius?: number | null;
+    form_default_color_palette?: NewsletterFormDefaultColorPalette;
+    form_input_border_radius?: number;
 }
 
 export interface UpdateSendingProfileInput {

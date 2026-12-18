@@ -115,9 +115,30 @@ type Domain struct {
 	RelayErrorMessage  *string           `json:"relay_error_message"`
 }
 
-type DomainVerifyResponse struct {
+type DomainsListQuery struct {
+	Limit    *int    `json:"limit,omitempty"`
+	Offset   *int    `json:"offset,omitempty"`
+	Search   *string `json:"search,omitempty"`
+	Verified *bool   `json:"verified,omitempty"`
+}
+
+type DomainsVerifyResponse struct {
 	Data   core.Map[any] `json:"data"`
 	Domain Domain        `json:"domain"`
+}
+
+type GetDomainsInput struct {
+	Limit    *int    `json:"limit,omitempty"`
+	Offset   *int    `json:"offset,omitempty"`
+	Search   *string `json:"search,omitempty"`
+	Verified *bool   `json:"verified,omitempty"`
+}
+
+type GetIssuesInput struct {
+	Limit  *int         `json:"limit,omitempty"`
+	Offset *int         `json:"offset,omitempty"`
+	Status *IssueStatus `json:"status,omitempty"`
+	Search *string      `json:"search,omitempty"`
 }
 
 type ImportInput struct {
@@ -133,6 +154,7 @@ type Issue struct {
 	ID                       int            `json:"id"`
 	UUID                     string         `json:"uuid"`
 	CreatedAt                int            `json:"created_at"`
+	UpdatedAt                int            `json:"updated_at"`
 	Subject                  *string        `json:"subject"`
 	Content                  *string        `json:"content"`
 	SendingProfileID         int            `json:"sending_profile_id"`
@@ -146,6 +168,10 @@ type Issue struct {
 	FromName                 *string        `json:"from_name"`
 	ReplyToEmail             *string        `json:"reply_to_email"`
 	SendableSubscribersCount int            `json:"sendable_subscribers_count"`
+	DeliveredRate            *float64       `json:"delivered_rate"`
+	BounceRate               *float64       `json:"bounce_rate"`
+	UnsubscribeRate          *float64       `json:"unsubscribe_rate"`
+	ComplaintRate            *float64       `json:"complaint_rate"`
 }
 
 type IssueStatus string
@@ -167,6 +193,13 @@ type IssuesGetTestDataResponse struct {
 	TestSentEmails  []string `json:"test_sent_emails"`
 }
 
+type IssuesListQuery struct {
+	Limit  *int         `json:"limit,omitempty"`
+	Offset *int         `json:"offset,omitempty"`
+	Status *IssueStatus `json:"status,omitempty"`
+	Search *string      `json:"search,omitempty"`
+}
+
 type IssuesPreviewResponse struct {
 	HTML                     string `json:"html"`
 	SendableSubscribersCount int    `json:"sendable_subscribers_count"`
@@ -174,6 +207,10 @@ type IssuesPreviewResponse struct {
 
 type IssuesSendTestResponse struct {
 	SuccessCount int `json:"success_count"`
+}
+
+type IssuesStats struct {
+	ByStatus core.Map[int] `json:"by_status"`
 }
 
 type ListObject struct {
@@ -456,8 +493,57 @@ type UpdateListInput struct {
 }
 
 type UpdateNewsletterInput struct {
-	Name      string `json:"name"`
-	Subdomain string `json:"subdomain"`
+	Name                        string                             `json:"name"`
+	Subdomain                   string                             `json:"subdomain"`
+	ID                          int                                `json:"id"`
+	CreatedAt                   int                                `json:"created_at"`
+	LanguageCode                *string                            `json:"language_code,omitempty"`
+	IsRtl                       bool                               `json:"is_rtl"`
+	Metadata                    map[string]string                  `json:"metadata"`
+	Address                     *string                            `json:"address,omitempty"`
+	UnsubscribeText             *string                            `json:"unsubscribe_text,omitempty"`
+	Branding                    *bool                              `json:"branding,omitempty"`
+	TemplateColorAccent         *string                            `json:"template_color_accent,omitempty"`
+	TemplateColorAccentText     *string                            `json:"template_color_accent_text,omitempty"`
+	TemplateColorBackground     *string                            `json:"template_color_background,omitempty"`
+	TemplateColorBackgroundText *string                            `json:"template_color_background_text,omitempty"`
+	TemplateColorBox            *string                            `json:"template_color_box,omitempty"`
+	TemplateColorBoxText        *string                            `json:"template_color_box_text,omitempty"`
+	TemplateBoxShadow           *string                            `json:"template_box_shadow,omitempty"`
+	TemplateBoxRadius           *string                            `json:"template_box_radius,omitempty"`
+	TemplateBoxBorder           *string                            `json:"template_box_border,omitempty"`
+	TemplateFontFamily          *string                            `json:"template_font_family,omitempty"`
+	TemplateFontSize            *string                            `json:"template_font_size,omitempty"`
+	TemplateFontWeight          *string                            `json:"template_font_weight,omitempty"`
+	TemplateFontWeightHeading   *string                            `json:"template_font_weight_heading,omitempty"`
+	TemplateFontLineHeight      *string                            `json:"template_font_line_height,omitempty"`
+	FormTitle                   *string                            `json:"form_title,omitempty"`
+	FormDescription             *string                            `json:"form_description,omitempty"`
+	FormFooterText              *string                            `json:"form_footer_text,omitempty"`
+	FormButtonText              *string                            `json:"form_button_text,omitempty"`
+	FormSuccessMessage          *string                            `json:"form_success_message,omitempty"`
+	FormWidth                   *int                               `json:"form_width,omitempty"`
+	FormCustomCss               *string                            `json:"form_custom_css,omitempty"`
+	FormColorLightText          *string                            `json:"form_color_light_text,omitempty"`
+	FormColorLightTextLight     *string                            `json:"form_color_light_text_light,omitempty"`
+	FormColorLightAccent        *string                            `json:"form_color_light_accent,omitempty"`
+	FormColorLightAccentText    *string                            `json:"form_color_light_accent_text,omitempty"`
+	FormColorLightInput         *string                            `json:"form_color_light_input,omitempty"`
+	FormColorLightInputText     *string                            `json:"form_color_light_input_text,omitempty"`
+	FormLightInputBoxShadow     *string                            `json:"form_light_input_box_shadow,omitempty"`
+	FormLightInputBorder        *string                            `json:"form_light_input_border,omitempty"`
+	FormLightBorderRadius       *int                               `json:"form_light_border_radius,omitempty"`
+	FormColorDarkText           *string                            `json:"form_color_dark_text,omitempty"`
+	FormColorDarkTextLight      *string                            `json:"form_color_dark_text_light,omitempty"`
+	FormColorDarkAccent         *string                            `json:"form_color_dark_accent,omitempty"`
+	FormColorDarkAccentText     *string                            `json:"form_color_dark_accent_text,omitempty"`
+	FormColorDarkInput          *string                            `json:"form_color_dark_input,omitempty"`
+	FormColorDarkInputText      *string                            `json:"form_color_dark_input_text,omitempty"`
+	FormDarkInputBoxShadow      *string                            `json:"form_dark_input_box_shadow,omitempty"`
+	FormDarkInputBorder         *string                            `json:"form_dark_input_border,omitempty"`
+	FormDarkBorderRadius        *int                               `json:"form_dark_border_radius,omitempty"`
+	FormDefaultColorPalette     *NewsletterFormDefaultColorPalette `json:"form_default_color_palette,omitempty"`
+	FormInputBorderRadius       *int                               `json:"form_input_border_radius,omitempty"`
 }
 
 type UpdateSendingProfileInput struct {
