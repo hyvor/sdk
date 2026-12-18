@@ -40,8 +40,8 @@ export class Project {
         return suffix;
     }
 
-    async request(method: string, path: string, jsonBody: unknown = null, options?: RequestOptions): Promise<unknown> {
-        return this.transport.request(method, path, jsonBody, options, this.apiKey, this.headers);
+    async request(method: string, path: string, jsonBody: unknown = null, options?: RequestOptions, idempotent: boolean = false): Promise<unknown> {
+        return this.transport.request(method, path, jsonBody, options, this.apiKey, this.headers, idempotent);
     }
 
     /**

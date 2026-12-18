@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -354,6 +355,57 @@ func TestTransportBacksOffExponentially(t *testing.T) {
 	assertEqual(t, len(delays), 2)
 	assertEqual(t, delays[0], 200*time.Millisecond)
 	assertEqual(t, delays[1], 600*time.Millisecond)
+}
+
+func TestTransportSendsTheSameGeneratedIdempotencyKeyOnRetries(t *testing.T) {
+	http := coretest.NewFakeHTTPClient()
+	http.QueueJSON(503, map[string]any{})
+	http.QueueError(errors.New("connection refused"))
+	http.QueueJSON(200, map[string]any{})
+
+	headers := map[string]string{"X-A": "default"}
+	_, err := newTestTransport(t, http).Do(
+		context.Background(), "POST", "/", nil,
+		NewRequestOptions([]RequestOption{WithRequestIdempotencySupported()}),
+		"",
+		headers,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	requests := http.Requests()
+	key := requests[0].Header.Get("X-Idempotency-Key")
+	if !regexp.MustCompile(`^[0-9a-f]{32}$`).MatchString(key) {
+		t.Errorf("X-Idempotency-Key = %q, expected 32 hex characters", key)
+	}
+	assertEqual(t, len(requests), 3)
+	for _, request := range requests {
+		assertEqual(t, request.Header.Get("X-Idempotency-Key"), key)
+	}
+	assertEqual(t, len(headers), 1)
+}
+
+func TestTransportSendsTheGivenIdempotencyKey(t *testing.T) {
+	http := coretest.NewFakeHTTPClient()
+	http.QueueJSON(200, map[string]any{})
+
+	if _, err := newTestTransport(t, http).Request(context.Background(), "POST", "/", nil, []RequestOption{WithRequestIdempotencyKey("order-1"), WithRequestIdempotencySupported()}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertEqual(t, http.LastRequest().Header.Get("X-Idempotency-Key"), "order-1")
+}
+
+func TestTransportRejectsAnIdempotencyKeyForAnEndpointWithoutIdempotency(t *testing.T) {
+	http := coretest.NewFakeHTTPClient()
+
+	_, err := newTestTransport(t, http).Request(context.Background(), "POST", "/", nil, []RequestOption{WithRequestIdempotencyKey("order-1")})
+
+	if err == nil || !strings.Contains(err.Error(), "does not support idempotency") {
+		t.Fatalf("expected an idempotency error, got %v", err)
+	}
+	assertEqual(t, len(http.Requests()), 0)
 }
 
 func TestNewTransportRejectsBothCloudAPIKeyAndTokenProvider(t *testing.T) {

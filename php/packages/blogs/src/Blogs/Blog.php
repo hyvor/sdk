@@ -81,8 +81,9 @@ final class Blog
         string $path,
         ?array $jsonBody = null,
         ?RequestOptions $options = null,
+        bool $idempotent = false,
     ): array {
-        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->headers);
+        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->headers, $idempotent);
     }
 
     /**
@@ -98,8 +99,9 @@ final class Blog
         array $fields,
         array $files,
         ?RequestOptions $options = null,
+        bool $idempotent = false,
     ): array {
-        return $this->transport->requestMultipart($method, $path, $fields, $files, $options, $this->apiKey, $this->headers);
+        return $this->transport->requestMultipart($method, $path, $fields, $files, $options, $this->apiKey, $this->headers, $idempotent);
     }
 
     /**

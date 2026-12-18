@@ -200,6 +200,7 @@ const talk = new TalkClient({
 - All clients should be generated from OpenAPI specs (./openapi/*.json).
 - Use metadata (descriptions, etc.) from OpenAPI spec to generate doc comments in the SDK. Avoid adding extra comments that are not in the OpenAPI spec.
 - Org-level endpoints have a `org-endpoint` tag.
+- Endpoints that accept the `X-Idempotency-Key` header have an `idempotency-supported` tag.
 
 ### Client Structure
 

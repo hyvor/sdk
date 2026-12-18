@@ -186,6 +186,18 @@ await talk.org.websites.create(
 );
 ```
 
+### Idempotency
+
+Endpoints that support idempotency (ex: Relay's `sends.send()`) send an `X-Idempotency-Key`
+header, generated once per call and reused for its retries, so a retried request is only applied
+once. To safely repeat a call yourself (ex: after a crash), pass your own key:
+
+```ts
+await relay.project(apiKey).sends.send(email, { idempotencyKey: 'welcome-42' });
+```
+
+Setting `idempotencyKey` on an endpoint without idempotency support throws an `Error`.
+
 ### Errors
 
 All API errors extend `HyvorApiException` (from `@hyvor/sdk-core`):

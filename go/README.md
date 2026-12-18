@@ -200,6 +200,20 @@ created, err := client.Org.Websites.Create(ctx, input,
 )
 ```
 
+### Idempotency
+
+Endpoints that support idempotency (ex: Relay's `Sends.Send`) send an `X-Idempotency-Key` header,
+generated once per call and reused for its retries, so a retried request is only applied once. To
+safely repeat a call yourself (ex: after a crash), pass your own key:
+
+```go
+sent, err := client.Project(core.WithAPIKey(apiKey)).Sends.Send(ctx, email,
+    core.WithRequestIdempotencyKey("welcome-42"),
+)
+```
+
+Using `core.WithRequestIdempotencyKey` on an endpoint without idempotency support returns an error.
+
 ### Errors
 
 API errors are returned as the following types (from `core`), to be matched with `errors.As`:

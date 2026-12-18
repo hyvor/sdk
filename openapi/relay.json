@@ -603,7 +603,8 @@
             "post": {
                 "tags": [
                     "method:send",
-                    "group:sends"
+                    "group:sends",
+                    "idempotency-supported"
                 ],
                 "summary": "Send an email",
                 "description": "Sends an email from the project. Supports To, Cc, Bcc, attachments, and custom headers.",
@@ -2141,6 +2142,10 @@
         {
             "name": "method:send",
             "description": "method:send"
+        },
+        {
+            "name": "idempotency-supported",
+            "description": "idempotency-supported"
         },
         {
             "name": "method:retry",

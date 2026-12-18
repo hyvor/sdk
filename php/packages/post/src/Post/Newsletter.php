@@ -85,8 +85,9 @@ final class Newsletter
         string $path,
         ?array $jsonBody = null,
         ?RequestOptions $options = null,
+        bool $idempotent = false,
     ): array {
-        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->resourceHeaders);
+        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->resourceHeaders, $idempotent);
     }
 
     /**

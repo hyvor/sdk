@@ -95,9 +95,10 @@ export function renderMethod(
 
     const queryExpr = hasQuery ? ` + ${core}.QueryString(query)` : '';
     const pathExpr = wrapPath(buildPathExpr(endpoint.suffix, endpoint.pathParams, file)) + queryExpr;
+    const optsExpr = endpoint.idempotent ? `append(opts, ${core}.WithRequestIdempotencySupported())` : 'opts';
     const call = multipart
-        ? `${caller.requestMultipart}(ctx, ${JSON.stringify(endpoint.httpMethod)}, ${pathExpr}, data, opts)`
-        : `${caller.request}(ctx, ${JSON.stringify(endpoint.httpMethod)}, ${pathExpr}, ${hasData ? 'data' : 'nil'}, opts)`;
+        ? `${caller.requestMultipart}(ctx, ${JSON.stringify(endpoint.httpMethod)}, ${pathExpr}, data, ${optsExpr})`
+        : `${caller.request}(ctx, ${JSON.stringify(endpoint.httpMethod)}, ${pathExpr}, ${hasData ? 'data' : 'nil'}, ${optsExpr})`;
 
     const body = decode === null
         ? [`\t_, err := ${call}`, '\treturn err']

@@ -159,9 +159,10 @@ export function renderMethod(
 
     const queryExpr = hasQuery ? ` . ${file.use(QUERY_STRING_FQCN)}::build($query)` : '';
     const pathExpr = wrapPath(buildPathExpr(endpoint.suffix, endpoint.pathParams)) + queryExpr;
+    const idempotentArg = endpoint.idempotent ? ', idempotent: true' : '';
     const requestCall = multipart
-        ? `${caller.requestReceiver}->requestMultipart('${endpoint.httpMethod}', ${pathExpr}, ${multipartPartsExpr(multipart, false)}, ${multipartPartsExpr(multipart, true)}, $options)`
-        : `${caller.requestReceiver}->request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, $options)`;
+        ? `${caller.requestReceiver}->requestMultipart('${endpoint.httpMethod}', ${pathExpr}, ${multipartPartsExpr(multipart, false)}, ${multipartPartsExpr(multipart, true)}, $options${idempotentArg})`
+        : `${caller.requestReceiver}->request('${endpoint.httpMethod}', ${pathExpr}, ${dataExpr}, $options${idempotentArg})`;
 
     const bodyLines: string[] = [];
     if (endpoint.response.shape === 'void') {

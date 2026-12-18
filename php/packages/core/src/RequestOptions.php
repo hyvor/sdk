@@ -17,6 +17,7 @@ final class RequestOptions
         public readonly ?int $retryMaxAttempts = null,
         public readonly ?float $retryBackoffFactor = null,
         public readonly array $headers = [],
+        public readonly ?string $idempotencyKey = null,
     ) {
     }
 }
