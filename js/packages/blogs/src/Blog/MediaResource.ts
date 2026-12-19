@@ -62,7 +62,7 @@ export class MediaResource {
     /**
      * Update media
      *
-     * Updates the details of a media file, such as its name.
+     * Renames a media file.
      *
      * PATCH /media/{id}
      */

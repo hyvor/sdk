@@ -19,6 +19,7 @@ use Hyvor\Sdk\Blogs\Dto\Post;
 use Hyvor\Sdk\Blogs\Dto\PostList;
 use Hyvor\Sdk\Blogs\Dto\PostVariant;
 use Hyvor\Sdk\Blogs\Dto\PostsCheckSlugAvailabilityResponse;
+use Hyvor\Sdk\Blogs\Dto\PostsGetPostVariantResponse;
 use Hyvor\Sdk\Blogs\Dto\Redirect;
 use Hyvor\Sdk\Blogs\Dto\Route;
 use Hyvor\Sdk\Blogs\Dto\Tag;
@@ -117,7 +118,8 @@ final class EndpointsTest extends BlogsTestCase
             'posts.listPages' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->listPages(), 'GET', '/pages', 'none', [PostList::class]],
             'posts.create' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->create([]), 'POST', '/post', 'json', Post::class],
             'posts.delete' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->delete(5), 'DELETE', '/post/5', 'none', null],
-            'posts.update' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->update(5, ['is_featured' => true]), 'PATCH', '/post/5', 'json', Post::class],
+            'posts.update' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->update(5, []), 'PATCH', '/post/5', 'json', Post::class],
+            'posts.getPostVariant' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->getPostVariant(5), 'GET', '/post/5/variant', 'none', PostsGetPostVariantResponse::class],
             'posts.createVariant' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->createVariant(5, ['language_id' => 1]), 'POST', '/post/5/variant', 'json', PostVariant::class],
             'posts.deleteVariant' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->deleteVariant(5, ['language_id' => 1]), 'DELETE', '/post/5/variant', 'json', null],
             'posts.updateVariant' => [fn (BlogsClient $c) => $c->blog(self::ID)->posts->updateVariant(5, ['language_id' => 1]), 'PATCH', '/post/5/variant', 'json', PostVariant::class],
@@ -135,7 +137,7 @@ final class EndpointsTest extends BlogsTestCase
             'routes.list' => [fn (BlogsClient $c) => $c->blog(self::ID)->routes->list(), 'GET', '/routes', 'none', [Route::class]],
             'routes.create' => [fn (BlogsClient $c) => $c->blog(self::ID)->routes->create(['name' => 'x', 'match' => 'x', 'template' => 'x']), 'POST', '/route', 'json', Route::class],
             'routes.delete' => [fn (BlogsClient $c) => $c->blog(self::ID)->routes->delete(5), 'DELETE', '/route/5', 'none', null],
-            'routes.update' => [fn (BlogsClient $c) => $c->blog(self::ID)->routes->update(5, ['name' => 'x', 'match' => 'x', 'template' => 'x']), 'PATCH', '/route/5', 'json', Route::class],
+            'routes.update' => [fn (BlogsClient $c) => $c->blog(self::ID)->routes->update(5, []), 'PATCH', '/route/5', 'json', Route::class],
             'tags.list' => [fn (BlogsClient $c) => $c->blog(self::ID)->tags->list(), 'GET', '/tags', 'none', [Tag::class]],
             'tags.create' => [fn (BlogsClient $c) => $c->blog(self::ID)->tags->create(['name' => 'x']), 'POST', '/tag', 'json', Tag::class],
             'tags.delete' => [fn (BlogsClient $c) => $c->blog(self::ID)->tags->delete(5), 'DELETE', '/tag/5', 'none', null],

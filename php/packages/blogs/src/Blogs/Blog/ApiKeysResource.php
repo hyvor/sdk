@@ -39,7 +39,7 @@ final class ApiKeysResource
     /**
      * Create an API key
      *
-     * Creates a new API key with the given scopes. The key value is only returned in this response.
+     * Creates a new API key. `console` keys are granted all Console API scopes; `delivery` keys are for the Delivery API.
      *
      * POST /api-key
      *
