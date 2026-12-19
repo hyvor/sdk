@@ -16,11 +16,11 @@ type NewsletterIssuesResource struct {
 
 // List: Get issues
 //
-// Get issues of the newsletter, paginated and ordered by most recently created.
+// Get issues of the newsletter, paginated and ordered by most recently created. Can be filtered by status and searched by subject. Includes delivery stats.
 //
 // GET /api/console/issues
-func (r *NewsletterIssuesResource) List(ctx context.Context, opts ...core.RequestOption) ([]Issue, error) {
-	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/issues"), nil, opts)
+func (r *NewsletterIssuesResource) List(ctx context.Context, query IssuesListQuery, opts ...core.RequestOption) ([]Issue, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/issues")+core.QueryString(query), nil, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -38,6 +38,19 @@ func (r *NewsletterIssuesResource) Create(ctx context.Context, opts ...core.Requ
 		return nil, err
 	}
 	return core.Decode[Issue](raw)
+}
+
+// Stats: Get issue stats
+//
+// Get the number of issues by status.
+//
+// GET /api/console/issues/stats
+func (r *NewsletterIssuesResource) Stats(ctx context.Context, opts ...core.RequestOption) (*IssuesStats, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path("/api/console/issues/stats"), nil, opts)
+	if err != nil {
+		return nil, err
+	}
+	return core.Decode[IssuesStats](raw)
 }
 
 // Get: Get an issue

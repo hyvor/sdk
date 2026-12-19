@@ -5,7 +5,7 @@
 // Org-level access, via a cloud API key:
 //
 //	client, err := post.NewClient(core.WithCloudAPIKey("..."))
-//	client.Org.Domain.List(ctx, ...)
+//	client.Org.Domains.List(ctx, ...)
 //
 // Resource-level access, via a per-product API key, no client-level auth needed:
 //

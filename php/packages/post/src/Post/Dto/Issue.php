@@ -10,6 +10,7 @@ final class Issue
         public readonly int $id,
         public readonly string $uuid,
         public readonly int $created_at,
+        public readonly int $updated_at,
         public readonly ?string $subject,
         public readonly ?string $content,
         public readonly int $sending_profile_id,
@@ -24,6 +25,10 @@ final class Issue
         public readonly ?string $from_name,
         public readonly ?string $reply_to_email,
         public readonly int $sendable_subscribers_count,
+        public readonly ?float $delivered_rate,
+        public readonly ?float $bounce_rate,
+        public readonly ?float $unsubscribe_rate,
+        public readonly ?float $complaint_rate,
     ) {
     }
 }

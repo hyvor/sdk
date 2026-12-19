@@ -1,22 +1,22 @@
-import type { CreateDomainInput, Domain, DomainVerifyResponse } from '../Dto.js';
-import type { RequestOptions, Transport } from '@hyvor/sdk-core';
+import type { CreateDomainInput, Domain, DomainsVerifyResponse } from '../Dto.js';
+import { type RequestOptions, type Transport, buildQueryString } from '@hyvor/sdk-core';
 
 /**
- * `client.org.domain`
+ * `client.org.domains`
  */
-export class DomainResource {
+export class DomainsResource {
     constructor(private readonly transport: Transport) {
     }
 
     /**
      * Get domains of the current organization
      *
-     * Get all sending domains registered by the current organization.
+     * Get sending domains registered by the current organization, ordered by domain name. Supports searching and pagination.
      *
      * GET /api/console/domains
      */
-    async list(options?: RequestOptions): Promise<Domain[]> {
-        const result = await this.transport.request('GET', '/api/console/domains', null, options);
+    async list(query: { limit?: number; offset?: number; search?: string | null; verified?: boolean } = {}, options?: RequestOptions): Promise<Domain[]> {
+        const result = await this.transport.request('GET', '/api/console/domains' + buildQueryString(query), null, options);
 
         return this.transport.denormalizeList<Domain>(result);
     }
@@ -41,10 +41,10 @@ export class DomainResource {
      *
      * POST /api/console/domains/{id}/verify
      */
-    async verify(id: number, options?: RequestOptions): Promise<DomainVerifyResponse> {
+    async verify(id: number, options?: RequestOptions): Promise<DomainsVerifyResponse> {
         const result = await this.transport.request('POST', `/api/console/domains/${id}/verify`, null, options);
 
-        return this.transport.denormalize<DomainVerifyResponse>(result);
+        return this.transport.denormalize<DomainsVerifyResponse>(result);
     }
 
     /**
