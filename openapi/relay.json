@@ -1184,21 +1184,6 @@
                 },
                 "type": "object"
             },
-            "AddressInput": {
-                "required": [
-                    "email"
-                ],
-                "properties": {
-                    "email": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "type": "object"
-            },
             "SendEmailInput": {
                 "required": [
                     "from",
@@ -1208,56 +1193,111 @@
                     "from": {
                         "oneOf": [
                             {
-                                "type": "string"
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
+                                }
                             },
                             {
-                                "$ref": "#/components/schemas/AddressInput"
+                                "type": "string"
                             }
                         ]
                     },
                     "to": {
                         "oneOf": [
                             {
-                                "type": "string"
-                            },
-                            {
-                                "$ref": "#/components/schemas/AddressInput"
-                            },
-                            {
-                                "type": "array",
-                                "items": {
-                                    "oneOf": [
-                                        {
-                                            "type": "string"
-                                        },
-                                        {
-                                            "$ref": "#/components/schemas/AddressInput"
+                                "oneOf": [
+                                    {
+                                        "type": "array",
+                                        "items": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "string"
+                                                }
+                                            ]
                                         }
-                                    ]
+                                    },
+                                    {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "string"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
                                 }
+                            },
+                            {
+                                "type": "string"
                             }
                         ]
                     },
                     "cc": {
                         "oneOf": [
                             {
-                                "type": "string"
-                            },
-                            {
-                                "$ref": "#/components/schemas/AddressInput"
-                            },
-                            {
-                                "type": "array",
-                                "items": {
-                                    "oneOf": [
-                                        {
-                                            "type": "string"
-                                        },
-                                        {
-                                            "$ref": "#/components/schemas/AddressInput"
+                                "oneOf": [
+                                    {
+                                        "type": "array",
+                                        "items": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "string"
+                                                }
+                                            ]
                                         }
-                                    ]
+                                    },
+                                    {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "string"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
                                 }
+                            },
+                            {
+                                "type": "string"
                             }
                         ],
                         "default": []
@@ -1265,23 +1305,49 @@
                     "bcc": {
                         "oneOf": [
                             {
-                                "type": "string"
-                            },
-                            {
-                                "$ref": "#/components/schemas/AddressInput"
-                            },
-                            {
-                                "type": "array",
-                                "items": {
-                                    "oneOf": [
-                                        {
-                                            "type": "string"
-                                        },
-                                        {
-                                            "$ref": "#/components/schemas/AddressInput"
+                                "oneOf": [
+                                    {
+                                        "type": "array",
+                                        "items": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "string"
+                                                }
+                                            ]
                                         }
-                                    ]
+                                    },
+                                    {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "string"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
                                 }
+                            },
+                            {
+                                "type": "string"
                             }
                         ],
                         "default": []

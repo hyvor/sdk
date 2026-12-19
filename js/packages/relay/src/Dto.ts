@@ -224,11 +224,6 @@ export enum WebhooksEventEnum {
     DOMAIN_DELETED = 'domain.deleted',
 }
 
-export interface AddressInput {
-    email: string;
-    name?: string | null;
-}
-
 export interface AnalyticsStatsInput {
     period?: '30d' | '7d' | '24h';
 }
@@ -294,10 +289,10 @@ export interface RetrySendInput {
 }
 
 export interface SendEmailInput {
-    from: string | AddressInput;
-    to: string | AddressInput | (string | AddressInput)[];
-    cc?: string | AddressInput | (string | AddressInput)[];
-    bcc?: string | AddressInput | (string | AddressInput)[];
+    from: Record<string, string> | string;
+    to: (Record<string, string> | string)[] | Record<string, Record<string, string> | string> | Record<string, string> | string;
+    cc?: (Record<string, string> | string)[] | Record<string, Record<string, string> | string> | Record<string, string> | string;
+    bcc?: (Record<string, string> | string)[] | Record<string, Record<string, string> | string> | Record<string, string> | string;
     subject?: string;
     body_html?: string | null;
     body_text?: string | null;
