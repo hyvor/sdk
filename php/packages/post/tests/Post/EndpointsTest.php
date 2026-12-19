@@ -7,13 +7,14 @@ namespace Hyvor\Sdk\Tests\Post;
 use Closure;
 use Hyvor\Sdk\Post\Dto\ApiKey;
 use Hyvor\Sdk\Post\Dto\Domain;
-use Hyvor\Sdk\Post\Dto\DomainVerifyResponse;
+use Hyvor\Sdk\Post\Dto\DomainsVerifyResponse;
 use Hyvor\Sdk\Post\Dto\ImportsGetLimitsResponse;
 use Hyvor\Sdk\Post\Dto\Issue;
 use Hyvor\Sdk\Post\Dto\IssuesGetReportResponse;
 use Hyvor\Sdk\Post\Dto\IssuesGetTestDataResponse;
 use Hyvor\Sdk\Post\Dto\IssuesPreviewResponse;
 use Hyvor\Sdk\Post\Dto\IssuesSendTestResponse;
+use Hyvor\Sdk\Post\Dto\IssuesStats;
 use Hyvor\Sdk\Post\Dto\ListObject;
 use Hyvor\Sdk\Post\Dto\Media;
 use Hyvor\Sdk\Post\Dto\Newsletter;
@@ -98,6 +99,7 @@ final class EndpointsTest extends PostTestCase
             'imports.getLimits' => [fn (PostClient $c) => $c->newsletter(self::ID)->imports->getLimits(), 'GET', '/api/console/imports/limits', 'none', ImportsGetLimitsResponse::class],
             'issues.list' => [fn (PostClient $c) => $c->newsletter(self::ID)->issues->list(), 'GET', '/api/console/issues', 'none', [Issue::class]],
             'issues.create' => [fn (PostClient $c) => $c->newsletter(self::ID)->issues->create(), 'POST', '/api/console/issues', 'none', Issue::class],
+            'issues.stats' => [fn (PostClient $c) => $c->newsletter(self::ID)->issues->stats(), 'GET', '/api/console/issues/stats', 'none', IssuesStats::class],
             'issues.get' => [fn (PostClient $c) => $c->newsletter(self::ID)->issues->get(5), 'GET', '/api/console/issues/5', 'none', Issue::class],
             'issues.delete' => [fn (PostClient $c) => $c->newsletter(self::ID)->issues->delete(5), 'DELETE', '/api/console/issues/5', 'none', null],
             'issues.update' => [fn (PostClient $c) => $c->newsletter(self::ID)->issues->update(5, ['lists' => [], 'sending_profile_id' => 1]), 'PATCH', '/api/console/issues/5', 'json', Issue::class],
@@ -114,7 +116,7 @@ final class EndpointsTest extends PostTestCase
             'media.upload' => [fn (PostClient $c) => $c->newsletter(self::ID)->media->upload(['folder' => 'issue_images']), 'POST', '/api/console/media', 'json', Media::class],
             'get' => [fn (PostClient $c) => $c->newsletter(self::ID)->get(), 'GET', '/api/console/newsletter', 'none', Newsletter::class],
             'delete' => [fn (PostClient $c) => $c->newsletter(self::ID)->delete(), 'DELETE', '/api/console/newsletter', 'none', null],
-            'update' => [fn (PostClient $c) => $c->newsletter(self::ID)->update(['name' => 'x', 'subdomain' => 'x']), 'PATCH', '/api/console/newsletter', 'json', Newsletter::class],
+            'update' => [fn (PostClient $c) => $c->newsletter(self::ID)->update(['name' => 'x', 'subdomain' => 'x', 'id' => 1, 'created_at' => 1, 'is_rtl' => true, 'metadata' => []]), 'PATCH', '/api/console/newsletter', 'json', Newsletter::class],
             'sending_profiles.list' => [fn (PostClient $c) => $c->newsletter(self::ID)->sending_profiles->list(), 'GET', '/api/console/sending-profiles', 'none', [SendingProfile::class]],
             'sending_profiles.create' => [fn (PostClient $c) => $c->newsletter(self::ID)->sending_profiles->create(['from_email' => 'x']), 'POST', '/api/console/sending-profiles', 'json', SendingProfile::class],
             'sending_profiles.delete' => [fn (PostClient $c) => $c->newsletter(self::ID)->sending_profiles->delete(5), 'DELETE', '/api/console/sending-profiles/5', 'none', [SendingProfile::class]],
@@ -134,10 +136,10 @@ final class EndpointsTest extends PostTestCase
             'users.list' => [fn (PostClient $c) => $c->newsletter(self::ID)->users->list(), 'GET', '/api/console/users', 'none', [User::class]],
             'users.create' => [fn (PostClient $c) => $c->newsletter(self::ID)->users->create(['user_id' => 1]), 'POST', '/api/console/users', 'json', User::class],
             'users.delete' => [fn (PostClient $c) => $c->newsletter(self::ID)->users->delete([]), 'DELETE', '/api/console/users', 'json', null],
-            'org.domain.list' => [fn (PostClient $c) => $c->org->domain->list(), 'GET', '/api/console/domains', 'none', [Domain::class], true],
-            'org.domain.create' => [fn (PostClient $c) => $c->org->domain->create(['domain' => 'x']), 'POST', '/api/console/domains', 'json', Domain::class, true],
-            'org.domain.verify' => [fn (PostClient $c) => $c->org->domain->verify(5), 'POST', '/api/console/domains/5/verify', 'none', DomainVerifyResponse::class, true],
-            'org.domain.delete' => [fn (PostClient $c) => $c->org->domain->delete(5), 'DELETE', '/api/console/domains/5', 'none', null, true],
+            'org.domains.list' => [fn (PostClient $c) => $c->org->domains->list(), 'GET', '/api/console/domains', 'none', [Domain::class], true],
+            'org.domains.create' => [fn (PostClient $c) => $c->org->domains->create(['domain' => 'x']), 'POST', '/api/console/domains', 'json', Domain::class, true],
+            'org.domains.verify' => [fn (PostClient $c) => $c->org->domains->verify(5), 'POST', '/api/console/domains/5/verify', 'none', DomainsVerifyResponse::class, true],
+            'org.domains.delete' => [fn (PostClient $c) => $c->org->domains->delete(5), 'DELETE', '/api/console/domains/5', 'none', null, true],
             'org.newsletters.create' => [fn (PostClient $c) => $c->org->newsletters->create(['name' => 'x', 'subdomain' => 'x']), 'POST', '/api/console/newsletters', 'json', Newsletter::class, true],
         ];
     }

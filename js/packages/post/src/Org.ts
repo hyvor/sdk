@@ -1,4 +1,4 @@
-import { DomainResource } from './Org/DomainResource.js';
+import { DomainsResource } from './Org/DomainsResource.js';
 import { NewslettersResource } from './Org/NewslettersResource.js';
 import type { Transport } from '@hyvor/sdk-core';
 
@@ -9,11 +9,11 @@ import type { Transport } from '@hyvor/sdk-core';
  * is not scoped to a single resource.
  */
 export class Org {
-    readonly domain: DomainResource;
+    readonly domains: DomainsResource;
     readonly newsletters: NewslettersResource;
 
     constructor(transport: Transport) {
-        this.domain = new DomainResource(transport);
+        this.domains = new DomainsResource(transport);
         this.newsletters = new NewslettersResource(transport);
     }
 }

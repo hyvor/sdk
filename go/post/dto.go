@@ -115,9 +115,30 @@ type Domain struct {
 	RelayErrorMessage  *string           `json:"relay_error_message"`
 }
 
-type DomainVerifyResponse struct {
+type DomainsListQuery struct {
+	Limit    core.Opt[int]    `json:"limit,omitzero"`
+	Offset   core.Opt[int]    `json:"offset,omitzero"`
+	Search   core.Opt[string] `json:"search,omitzero"`
+	Verified core.Opt[bool]   `json:"verified,omitzero"`
+}
+
+type DomainsVerifyResponse struct {
 	Data   core.Map[any] `json:"data"`
 	Domain Domain        `json:"domain"`
+}
+
+type GetDomainsInput struct {
+	Limit    core.Opt[int]    `json:"limit,omitzero"`
+	Offset   core.Opt[int]    `json:"offset,omitzero"`
+	Search   core.Opt[string] `json:"search,omitzero"`
+	Verified core.Opt[bool]   `json:"verified,omitzero"`
+}
+
+type GetIssuesInput struct {
+	Limit  core.Opt[int]         `json:"limit,omitzero"`
+	Offset core.Opt[int]         `json:"offset,omitzero"`
+	Status core.Opt[IssueStatus] `json:"status,omitzero"`
+	Search core.Opt[string]      `json:"search,omitzero"`
 }
 
 type ImportInput struct {
@@ -133,6 +154,7 @@ type Issue struct {
 	ID                       int            `json:"id"`
 	UUID                     string         `json:"uuid"`
 	CreatedAt                int            `json:"created_at"`
+	UpdatedAt                int            `json:"updated_at"`
 	Subject                  *string        `json:"subject"`
 	Content                  *string        `json:"content"`
 	SendingProfileID         int            `json:"sending_profile_id"`
@@ -146,6 +168,10 @@ type Issue struct {
 	FromName                 *string        `json:"from_name"`
 	ReplyToEmail             *string        `json:"reply_to_email"`
 	SendableSubscribersCount int            `json:"sendable_subscribers_count"`
+	DeliveredRate            *float64       `json:"delivered_rate"`
+	BounceRate               *float64       `json:"bounce_rate"`
+	UnsubscribeRate          *float64       `json:"unsubscribe_rate"`
+	ComplaintRate            *float64       `json:"complaint_rate"`
 }
 
 type IssueStatus string
@@ -167,6 +193,13 @@ type IssuesGetTestDataResponse struct {
 	TestSentEmails  []string `json:"test_sent_emails"`
 }
 
+type IssuesListQuery struct {
+	Limit  core.Opt[int]         `json:"limit,omitzero"`
+	Offset core.Opt[int]         `json:"offset,omitzero"`
+	Status core.Opt[IssueStatus] `json:"status,omitzero"`
+	Search core.Opt[string]      `json:"search,omitzero"`
+}
+
 type IssuesPreviewResponse struct {
 	HTML                     string `json:"html"`
 	SendableSubscribersCount int    `json:"sendable_subscribers_count"`
@@ -174,6 +207,10 @@ type IssuesPreviewResponse struct {
 
 type IssuesSendTestResponse struct {
 	SuccessCount int `json:"success_count"`
+}
+
+type IssuesStats struct {
+	ByStatus core.Map[int] `json:"by_status"`
 }
 
 type ListObject struct {
@@ -456,8 +493,57 @@ type UpdateListInput struct {
 }
 
 type UpdateNewsletterInput struct {
-	Name      string `json:"name"`
-	Subdomain string `json:"subdomain"`
+	Name                        string                                      `json:"name"`
+	Subdomain                   string                                      `json:"subdomain"`
+	ID                          int                                         `json:"id"`
+	CreatedAt                   int                                         `json:"created_at"`
+	LanguageCode                core.Opt[string]                            `json:"language_code,omitzero"`
+	IsRtl                       bool                                        `json:"is_rtl"`
+	Metadata                    map[string]string                           `json:"metadata"`
+	Address                     core.Opt[string]                            `json:"address,omitzero"`
+	UnsubscribeText             core.Opt[string]                            `json:"unsubscribe_text,omitzero"`
+	Branding                    core.Opt[bool]                              `json:"branding,omitzero"`
+	TemplateColorAccent         core.Opt[string]                            `json:"template_color_accent,omitzero"`
+	TemplateColorAccentText     core.Opt[string]                            `json:"template_color_accent_text,omitzero"`
+	TemplateColorBackground     core.Opt[string]                            `json:"template_color_background,omitzero"`
+	TemplateColorBackgroundText core.Opt[string]                            `json:"template_color_background_text,omitzero"`
+	TemplateColorBox            core.Opt[string]                            `json:"template_color_box,omitzero"`
+	TemplateColorBoxText        core.Opt[string]                            `json:"template_color_box_text,omitzero"`
+	TemplateBoxShadow           core.Opt[string]                            `json:"template_box_shadow,omitzero"`
+	TemplateBoxRadius           core.Opt[string]                            `json:"template_box_radius,omitzero"`
+	TemplateBoxBorder           core.Opt[string]                            `json:"template_box_border,omitzero"`
+	TemplateFontFamily          core.Opt[string]                            `json:"template_font_family,omitzero"`
+	TemplateFontSize            core.Opt[string]                            `json:"template_font_size,omitzero"`
+	TemplateFontWeight          core.Opt[string]                            `json:"template_font_weight,omitzero"`
+	TemplateFontWeightHeading   core.Opt[string]                            `json:"template_font_weight_heading,omitzero"`
+	TemplateFontLineHeight      core.Opt[string]                            `json:"template_font_line_height,omitzero"`
+	FormTitle                   core.Opt[string]                            `json:"form_title,omitzero"`
+	FormDescription             core.Opt[string]                            `json:"form_description,omitzero"`
+	FormFooterText              core.Opt[string]                            `json:"form_footer_text,omitzero"`
+	FormButtonText              core.Opt[string]                            `json:"form_button_text,omitzero"`
+	FormSuccessMessage          core.Opt[string]                            `json:"form_success_message,omitzero"`
+	FormWidth                   core.Opt[int]                               `json:"form_width,omitzero"`
+	FormCustomCss               core.Opt[string]                            `json:"form_custom_css,omitzero"`
+	FormColorLightText          core.Opt[string]                            `json:"form_color_light_text,omitzero"`
+	FormColorLightTextLight     core.Opt[string]                            `json:"form_color_light_text_light,omitzero"`
+	FormColorLightAccent        core.Opt[string]                            `json:"form_color_light_accent,omitzero"`
+	FormColorLightAccentText    core.Opt[string]                            `json:"form_color_light_accent_text,omitzero"`
+	FormColorLightInput         core.Opt[string]                            `json:"form_color_light_input,omitzero"`
+	FormColorLightInputText     core.Opt[string]                            `json:"form_color_light_input_text,omitzero"`
+	FormLightInputBoxShadow     core.Opt[string]                            `json:"form_light_input_box_shadow,omitzero"`
+	FormLightInputBorder        core.Opt[string]                            `json:"form_light_input_border,omitzero"`
+	FormLightBorderRadius       core.Opt[int]                               `json:"form_light_border_radius,omitzero"`
+	FormColorDarkText           core.Opt[string]                            `json:"form_color_dark_text,omitzero"`
+	FormColorDarkTextLight      core.Opt[string]                            `json:"form_color_dark_text_light,omitzero"`
+	FormColorDarkAccent         core.Opt[string]                            `json:"form_color_dark_accent,omitzero"`
+	FormColorDarkAccentText     core.Opt[string]                            `json:"form_color_dark_accent_text,omitzero"`
+	FormColorDarkInput          core.Opt[string]                            `json:"form_color_dark_input,omitzero"`
+	FormColorDarkInputText      core.Opt[string]                            `json:"form_color_dark_input_text,omitzero"`
+	FormDarkInputBoxShadow      core.Opt[string]                            `json:"form_dark_input_box_shadow,omitzero"`
+	FormDarkInputBorder         core.Opt[string]                            `json:"form_dark_input_border,omitzero"`
+	FormDarkBorderRadius        core.Opt[int]                               `json:"form_dark_border_radius,omitzero"`
+	FormDefaultColorPalette     core.Opt[NewsletterFormDefaultColorPalette] `json:"form_default_color_palette,omitzero"`
+	FormInputBorderRadius       core.Opt[int]                               `json:"form_input_border_radius,omitzero"`
 }
 
 type UpdateSendingProfileInput struct {

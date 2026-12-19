@@ -1,6 +1,6 @@
-import type { Issue, IssuesGetReportResponse, IssuesGetTestDataResponse, IssuesPreviewResponse, IssuesSendTestResponse, Send, SendTestInput, UpdateIssueInput } from '../Dto.js';
+import type { Issue, IssueStatus, IssuesGetReportResponse, IssuesGetTestDataResponse, IssuesPreviewResponse, IssuesSendTestResponse, IssuesStats, Send, SendTestInput, UpdateIssueInput } from '../Dto.js';
 import type { Newsletter } from '../Newsletter.js';
-import type { RequestOptions } from '@hyvor/sdk-core';
+import { type RequestOptions, buildQueryString } from '@hyvor/sdk-core';
 
 /**
  * `client.newsletter(newsletterId).issues`
@@ -12,12 +12,12 @@ export class IssuesResource {
     /**
      * Get issues
      *
-     * Get issues of the newsletter, paginated and ordered by most recently created.
+     * Get issues of the newsletter, paginated and ordered by most recently created. Can be filtered by status and searched by subject. Includes delivery stats.
      *
      * GET /api/console/issues
      */
-    async list(options?: RequestOptions): Promise<Issue[]> {
-        const result = await this.client.request('GET', this.client.path('/api/console/issues'), null, options);
+    async list(query: { limit?: number; offset?: number; status?: IssueStatus | null; search?: string | null } = {}, options?: RequestOptions): Promise<Issue[]> {
+        const result = await this.client.request('GET', this.client.path('/api/console/issues') + buildQueryString(query), null, options);
 
         return this.client.transport.denormalizeList<Issue>(result);
     }
@@ -33,6 +33,19 @@ export class IssuesResource {
         const result = await this.client.request('POST', this.client.path('/api/console/issues'), null, options);
 
         return this.client.transport.denormalize<Issue>(result);
+    }
+
+    /**
+     * Get issue stats
+     *
+     * Get the number of issues by status.
+     *
+     * GET /api/console/issues/stats
+     */
+    async stats(options?: RequestOptions): Promise<IssuesStats> {
+        const result = await this.client.request('GET', this.client.path('/api/console/issues/stats'), null, options);
+
+        return this.client.transport.denormalize<IssuesStats>(result);
     }
 
     /**

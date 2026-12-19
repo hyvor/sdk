@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
  * ```php
  * // org-level access, via a cloud API key
  * $client = new PostClient(cloudApiKey: '...');
- * $client->org->domain->create(...);
+ * $client->org->domains->create(...);
  *
  * // resource-level access, via a per-product API key, no client-level auth needed
  * $client = new PostClient();
