@@ -99,7 +99,7 @@
                     "group:api_keys"
                 ],
                 "summary": "Create an API key",
-                "description": "Creates a new API key with the given scopes. The key value is only returned in this response.",
+                "description": "Creates a new API key. `console` keys are granted all Console API scopes; `delivery` keys are for the Delivery API.",
                 "operationId": "post_api_console_app_api_console_apikeys_create",
                 "parameters": [
                     {
@@ -303,7 +303,7 @@
                                         "scopes": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/Scope"
                                             }
                                         }
                                     },
@@ -860,7 +860,7 @@
                     "group:media"
                 ],
                 "summary": "Update media",
-                "description": "Updates the details of a media file, such as its name.",
+                "description": "Renames a media file.",
                 "operationId": "patch_api_console_app_api_console_media_update",
                 "parameters": [
                     {
@@ -1532,6 +1532,84 @@
             }
         },
         "/api/console/v0/blog/{subdomain}/post/{id}/variant": {
+            "get": {
+                "tags": [
+                    "method:getPostVariant",
+                    "group:posts"
+                ],
+                "summary": "Get a post variant",
+                "description": "Returns a post variant with its working (draft) content in the requested format. Pass the returned `document.version` as `base_version` when updating to detect conflicts.",
+                "operationId": "get_api_console_app_api_console_posts_getpostvariant",
+                "parameters": [
+                    {
+                        "name": "subdomain",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[0-9]+"
+                        }
+                    },
+                    {
+                        "name": "language_id",
+                        "in": "query",
+                        "description": "Defaults to the primary language",
+                        "required": false,
+                        "schema": {
+                            "description": "Defaults to the primary language",
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/PostContentFormat"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the variant and its draft document.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "variant": {
+                                            "$ref": "#/components/schemas/PostVariantObject"
+                                        },
+                                        "document": {
+                                            "properties": {
+                                                "format": {
+                                                    "$ref": "#/components/schemas/PostContentFormat"
+                                                },
+                                                "content": {
+                                                    "type": "string"
+                                                },
+                                                "version": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "tags": [
                     "method:createVariant",
@@ -1629,7 +1707,7 @@
                     "group:posts"
                 ],
                 "summary": "Update a post variant",
-                "description": "Updates the content or settings of a post variant. Only the provided fields are updated.",
+                "description": "Updates the draft content or settings of a post variant. Only the provided fields are updated. `content` replaces the whole draft document (it is not published). If `base_version` is set and the document has changed since, the request fails with 409 and nothing is updated.",
                 "operationId": "patch_api_console_app_api_console_posts_updatevariant",
                 "parameters": [
                     {
@@ -3587,10 +3665,16 @@
                         "nullable": true
                     },
                     "seo_external_links_follow": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/SeoExternalLinksFollow"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     },
@@ -3607,18 +3691,30 @@
                         "nullable": true
                     },
                     "color_modes": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/ColorMode"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     },
                     "color_mode_default": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/ColorModeDefault"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     },
@@ -3643,18 +3739,30 @@
                         "nullable": true
                     },
                     "link_analysis_email_report": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/LinkAnalysisEmailReport"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     },
                     "ai_model": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/AiModel"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     },
@@ -3771,10 +3879,16 @@
                         "maxLength": 255
                     },
                     "direction": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/LanguageDirection"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     }
@@ -3995,12 +4109,10 @@
                 "type": "object"
             },
             "UpdatePostInput": {
-                "required": [
-                    "is_featured"
-                ],
                 "properties": {
                     "is_featured": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "nullable": true
                     },
                     "canonical_url": {
                         "type": "string",
@@ -4034,6 +4146,27 @@
                 },
                 "type": "object"
             },
+            "PostContentFormat": {
+                "type": "string",
+                "enum": [
+                    "markdown",
+                    "html",
+                    "json"
+                ]
+            },
+            "GetPostVariantInput": {
+                "properties": {
+                    "language_id": {
+                        "description": "Defaults to the primary language",
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "format": {
+                        "$ref": "#/components/schemas/PostContentFormat"
+                    }
+                },
+                "type": "object"
+            },
             "UpdatePostVariantInput": {
                 "required": [
                     "language_id"
@@ -4041,6 +4174,20 @@
                 "properties": {
                     "language_id": {
                         "type": "integer"
+                    },
+                    "content": {
+                        "description": "Replaces the whole draft content (does not publish it), parsed according to `format`",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "format": {
+                        "$ref": "#/components/schemas/PostContentFormat"
+                    },
+                    "base_version": {
+                        "description": "`document.version` from GET /post/{id}/variant. If set and the document has changed since, the request fails with 409 and nothing is updated. If null, `content` overwrites the document.",
+                        "type": "integer",
+                        "nullable": true,
+                        "minimum": 0
                     },
                     "slug": {
                         "type": "string",
@@ -4058,16 +4205,9 @@
                         "maxLength": 350
                     },
                     "seo_primary_keyword": {
+                        "description": "Set to null to clear",
+                        "type": "string",
                         "nullable": true,
-                        "oneOf": [
-                            {
-                                "type": "boolean"
-                            },
-                            {
-                                "type": "string"
-                            }
-                        ],
-                        "default": false,
                         "maxLength": 255
                     },
                     "seo_secondary_keywords": {
@@ -4082,28 +4222,14 @@
                         "default": false
                     },
                     "content_updated_at": {
-                        "nullable": true,
-                        "oneOf": [
-                            {
-                                "type": "boolean"
-                            },
-                            {
-                                "type": "integer"
-                            }
-                        ],
-                        "default": false
+                        "description": "Unix timestamp. Only for published or scheduled variants. Set to null to clear",
+                        "type": "integer",
+                        "nullable": true
                     },
                     "published_at": {
-                        "nullable": true,
-                        "oneOf": [
-                            {
-                                "type": "boolean"
-                            },
-                            {
-                                "type": "integer"
-                            }
-                        ],
-                        "default": false
+                        "description": "Unix timestamp. Only for published or scheduled variants",
+                        "type": "integer",
+                        "nullable": true
                     },
                     "seo_score": {
                         "type": "integer",
@@ -4242,10 +4368,16 @@
                         "nullable": true
                     },
                     "type": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/RedirectType"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     }
@@ -4280,20 +4412,21 @@
                 "type": "object"
             },
             "UpdateRouteInput": {
-                "required": [
-                    "name",
-                    "match",
-                    "template"
-                ],
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 1
                     },
                     "match": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 1
                     },
                     "template": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 1
                     },
                     "posts_filter": {
                         "type": "string",
@@ -4491,18 +4624,30 @@
                         "nullable": true
                     },
                     "role": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/UserRole"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     },
                     "status": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/UserStatus"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
                         "enum": [
@@ -4730,7 +4875,7 @@
                         "type": "integer"
                     },
                     "role": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/UserRole"
                     },
                     "is_blocked": {
                         "type": "boolean"
@@ -4775,7 +4920,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/ApiKeyType"
                     },
                     "api_key": {
                         "type": "string"
@@ -5213,6 +5358,44 @@
                 },
                 "type": "object"
             },
+            "Scope": {
+                "type": "string",
+                "enum": [
+                    "blog.read",
+                    "blog.write",
+                    "blog.delete",
+                    "posts.read",
+                    "posts.write",
+                    "posts.publish.own",
+                    "posts.publish.all",
+                    "users.read",
+                    "users.add",
+                    "users.write",
+                    "tags.read",
+                    "tags.write",
+                    "languages.read",
+                    "languages.write",
+                    "media.upload",
+                    "media.manage",
+                    "navigations.read",
+                    "navigations.write",
+                    "routes.read",
+                    "routes.write",
+                    "redirects.read",
+                    "redirects.write",
+                    "webhooks.read",
+                    "webhooks.write",
+                    "api_keys.read",
+                    "api_keys.write",
+                    "themes.read",
+                    "themes.write",
+                    "import.manage",
+                    "export.manage",
+                    "link_analysis.manage",
+                    "integrations.manage",
+                    "ai.use"
+                ]
+            },
             "MediaObject": {
                 "required": [
                     "id",
@@ -5297,6 +5480,14 @@
                 },
                 "type": "object"
             },
+            "PostVariantStatus": {
+                "type": "string",
+                "enum": [
+                    "published",
+                    "draft",
+                    "scheduled"
+                ]
+            },
             "PostVariantSummaryObject": {
                 "required": [
                     "id",
@@ -5311,7 +5502,7 @@
                         "type": "integer"
                     },
                     "status": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/PostVariantStatus"
                     },
                     "updated_at": {
                         "type": "integer",
@@ -5377,9 +5568,10 @@
                         "nullable": true
                     },
                     "link_analysis": {
+                        "description": "Cached link check results of the variant content: URL => HTTP status code",
                         "type": "object",
                         "additionalProperties": {
-                            "nullable": true
+                            "type": "integer"
                         }
                     },
                     "variants": {
@@ -5389,28 +5581,39 @@
                         }
                     },
                     "tags": {
+                        "description": "Tags of the post, with names in the primary language",
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "oneOf": [
-                                    {
-                                        "type": "boolean"
-                                    },
-                                    {
-                                        "type": "string"
-                                    }
-                                ]
+                            "required": [
+                                "name",
+                                "is_private"
+                            ],
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "is_private": {
+                                    "type": "boolean"
+                                }
                             }
                         }
                     },
                     "authors": {
+                        "description": "Authors of the post, with names in the primary language",
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string",
-                                "nullable": true
+                            "required": [
+                                "name",
+                                "picture_url"
+                            ],
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "picture_url": {
+                                    "type": "string",
+                                    "nullable": true
+                                }
                             }
                         }
                     }
@@ -5506,7 +5709,7 @@
                         "nullable": true
                     },
                     "status": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/PostVariantStatus"
                     },
                     "url": {
                         "type": "string"
@@ -5542,9 +5745,10 @@
                         }
                     },
                     "link_analysis": {
+                        "description": "Cached link check results of the variant content: URL => HTTP status code",
                         "type": "object",
                         "additionalProperties": {
-                            "nullable": true
+                            "type": "integer"
                         }
                     },
                     "seo_score": {
@@ -5637,7 +5841,7 @@
                     "events": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "$ref": "#/components/schemas/WebhookEvent"
                         }
                     },
                     "secret": {
@@ -5776,6 +5980,10 @@
         {
             "name": "method:listPages",
             "description": "method:listPages"
+        },
+        {
+            "name": "method:getPostVariant",
+            "description": "method:getPostVariant"
         },
         {
             "name": "method:publishVariant",

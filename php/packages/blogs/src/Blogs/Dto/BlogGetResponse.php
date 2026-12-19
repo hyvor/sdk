@@ -18,7 +18,7 @@ final class BlogGetResponse
         public readonly array $languages,
         /** @var array<string, mixed> */
         public readonly array $integrations,
-        /** @var string[] */
+        /** @var Scope[] */
         public readonly array $scopes,
     ) {
     }

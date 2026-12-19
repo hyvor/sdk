@@ -1,5 +1,5 @@
 import type { Blog } from '../Blog.js';
-import type { CreatePostInput, CreatePostVariantInput, DeletePostVariantInput, Post, PostList, PostVariant, PostsCheckSlugAvailabilityResponse, PublishPostVariantInput, UpdatePostAuthorsInput, UpdatePostInput, UpdatePostTagsInput, UpdatePostVariantInput } from '../Dto.js';
+import type { CreatePostInput, CreatePostVariantInput, DeletePostVariantInput, Post, PostContentFormat, PostList, PostVariant, PostsCheckSlugAvailabilityResponse, PostsGetPostVariantResponse, PublishPostVariantInput, UpdatePostAuthorsInput, UpdatePostInput, UpdatePostTagsInput, UpdatePostVariantInput } from '../Dto.js';
 import { type RequestOptions, buildQueryString } from '@hyvor/sdk-core';
 
 /**
@@ -73,6 +73,19 @@ export class PostsResource {
     }
 
     /**
+     * Get a post variant
+     *
+     * Returns a post variant with its working (draft) content in the requested format. Pass the returned `document.version` as `base_version` when updating to detect conflicts.
+     *
+     * GET /post/{id}/variant
+     */
+    async getPostVariant(id: number, query: { language_id?: number | null; format?: PostContentFormat } = {}, options?: RequestOptions): Promise<PostsGetPostVariantResponse> {
+        const result = await this.client.request('GET', this.client.path(`/post/${id}/variant`) + buildQueryString(query), null, options);
+
+        return this.client.transport.denormalize<PostsGetPostVariantResponse>(result);
+    }
+
+    /**
      * Create a post variant
      *
      * Creates the translation (variant) of a post for a language.
@@ -99,7 +112,7 @@ export class PostsResource {
     /**
      * Update a post variant
      *
-     * Updates the content or settings of a post variant. Only the provided fields are updated.
+     * Updates the draft content or settings of a post variant. Only the provided fields are updated. `content` replaces the whole draft document (it is not published). If `base_version` is set and the document has changed since, the request fails with 409 and nothing is updated.
      *
      * PATCH /post/{id}/variant
      */

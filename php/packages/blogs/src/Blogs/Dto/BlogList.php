@@ -8,7 +8,7 @@ final class BlogList
 {
     public function __construct(
         public readonly int $id,
-        public readonly string $role,
+        public readonly UserRole $role,
         public readonly bool $is_blocked,
         public readonly string $name,
         public readonly string $subdomain,

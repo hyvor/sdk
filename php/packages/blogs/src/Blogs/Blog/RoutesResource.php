@@ -82,9 +82,9 @@ final class RoutesResource
      * PATCH /route/{id}
      *
      * @param array{
-     *     name: string,
-     *     match: string,
-     *     template: string,
+     *     name?: string|null,
+     *     match?: string|null,
+     *     template?: string|null,
      *     posts_filter?: string|null,
      *     content_type?: string|null,
      * } $data
