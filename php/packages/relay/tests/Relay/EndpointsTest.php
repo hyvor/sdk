@@ -88,7 +88,7 @@ final class EndpointsTest extends RelayTestCase
             'project_users.deleteAll' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->project_users->deleteAll(), 'DELETE', '/api/console/project-users', 'none', null],
             'project_users.delete' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->project_users->delete(5), 'DELETE', '/api/console/project-users/5', 'none', null],
             'sends.list' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->sends->list(), 'GET', '/api/console/sends', 'none', [Send::class]],
-            'sends.send' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->sends->send(['from' => 'x', 'to' => 'x']), 'POST', '/api/console/sends', 'json', SendsSendResponse::class],
+            'sends.send' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->sends->send(['from' => [], 'to' => []]), 'POST', '/api/console/sends', 'json', SendsSendResponse::class],
             'sends.get' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->sends->get(5), 'GET', '/api/console/sends/5', 'none', Send::class],
             'sends.retry' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->sends->retry(5, []), 'POST', '/api/console/sends/5/retry', 'json', SendsRetryResponse::class],
             'sends.getByUuid' => [fn (RelayClient $c) => $c->project(headers: ['X-Project-Id' => (string) self::ID])->sends->getByUuid('a b'), 'GET', '/api/console/sends/uuid/a%20b', 'none', Send::class],
