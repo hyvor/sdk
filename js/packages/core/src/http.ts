@@ -241,7 +241,10 @@ export class Transport {
         options?: RequestOptions,
         apiKeyOverride?: string | null,
         extraHeaders: Record<string, string> = {},
+        idempotent: boolean = false,
     ): Promise<unknown> {
+        extraHeaders = withIdempotencyKey(extraHeaders, options, idempotent);
+
         return this.execute(options, () => this.buildRequest(method, path, jsonBody, apiKeyOverride, options, extraHeaders));
     }
 
@@ -256,7 +259,10 @@ export class Transport {
         options?: RequestOptions,
         apiKeyOverride?: string | null,
         extraHeaders: Record<string, string> = {},
+        idempotent: boolean = false,
     ): Promise<unknown> {
+        extraHeaders = withIdempotencyKey(extraHeaders, options, idempotent);
+
         return this.execute(options, async () => ({
             ...(await this.buildRequest(method, path, null, apiKeyOverride, options, extraHeaders)),
             formData: buildFormData(fields, files),
@@ -364,6 +370,28 @@ export class Transport {
         return Math.round(BASE_RETRY_DELAY_MS * backoffFactor ** (attempt - 1));
     }
 
+}
+
+function withIdempotencyKey(
+    headers: Record<string, string>,
+    options: RequestOptions | undefined,
+    idempotent: boolean,
+): Record<string, string> {
+    const key = options?.idempotencyKey;
+
+    if (!idempotent) {
+        if (key !== undefined) {
+            throw new Error('This endpoint does not support idempotency. Remove the idempotencyKey request option.');
+        }
+
+        return headers;
+    }
+
+    return { ...headers, 'X-Idempotency-Key': key ?? generateIdempotencyKey() };
+}
+
+function generateIdempotencyKey(): string {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function decodeSuccessBody(raw: string): unknown {

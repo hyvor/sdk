@@ -80,7 +80,10 @@ final class Transport
         ?RequestOptions $options = null,
         ?string $apiKeyOverride = null,
         array $extraHeaders = [],
+        bool $idempotent = false,
     ): array {
+        $extraHeaders = self::withIdempotencyKey($extraHeaders, $options, $idempotent);
+
         return $this->execute(
             $options,
             fn () => $this->buildJsonRequest($method, $path, $jsonBody, $apiKeyOverride, $options, $extraHeaders),
@@ -103,11 +106,35 @@ final class Transport
         ?RequestOptions $options = null,
         ?string $apiKeyOverride = null,
         array $extraHeaders = [],
+        bool $idempotent = false,
     ): array {
+        $extraHeaders = self::withIdempotencyKey($extraHeaders, $options, $idempotent);
+
         return $this->execute(
             $options,
             fn () => $this->buildMultipartRequest($method, $path, $fields, $files, $apiKeyOverride, $options, $extraHeaders),
         );
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @return array<string, string>
+     */
+    private static function withIdempotencyKey(array $headers, ?RequestOptions $options, bool $idempotent): array
+    {
+        $key = $options?->idempotencyKey;
+
+        if (!$idempotent) {
+            if ($key !== null) {
+                throw new \InvalidArgumentException('This endpoint does not support idempotency. Remove the idempotencyKey request option.');
+            }
+
+            return $headers;
+        }
+
+        $headers['X-Idempotency-Key'] = $key ?? bin2hex(random_bytes(16));
+
+        return $headers;
     }
 
     /**

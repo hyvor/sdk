@@ -261,6 +261,46 @@ final class TransportTest extends TestCase
         $this->transport($http, retryMaxAttempts: 2)->request('GET', '/items');
     }
 
+    public function testAnIdempotentRequestSendsTheSameGeneratedKeyOnRetries(): void
+    {
+        $http = new FakeHttpClient();
+        $http->queueResponse(new Response(503, [], '{}'));
+        $http->queueException(new FakeHttpTransportException('connection refused'));
+        $http->queueResponse(new Response(200, [], '{}'));
+
+        $this->transport($http)->request('POST', '/items', idempotent: true);
+
+        $key = $http->requests[0]->getHeaderLine('X-Idempotency-Key');
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $key);
+        self::assertCount(3, $http->requests);
+        foreach ($http->requests as $request) {
+            self::assertSame($key, $request->getHeaderLine('X-Idempotency-Key'));
+        }
+    }
+
+    public function testAnIdempotentRequestSendsTheGivenKey(): void
+    {
+        $http = new FakeHttpClient();
+        $http->queueResponse(new Response(200, [], '{}'));
+
+        $this->transport($http)->request('POST', '/items', options: new RequestOptions(idempotencyKey: 'order-1'), idempotent: true);
+
+        self::assertSame('order-1', $http->requests[0]->getHeaderLine('X-Idempotency-Key'));
+    }
+
+    public function testRejectsAnIdempotencyKeyForAnEndpointWithoutIdempotency(): void
+    {
+        $http = new FakeHttpClient();
+
+        try {
+            $this->transport($http)->request('POST', '/items', options: new RequestOptions(idempotencyKey: 'order-1'));
+            self::fail('Expected an exception.');
+        } catch (\InvalidArgumentException) {
+        }
+
+        self::assertCount(0, $http->requests);
+    }
+
     public function testDenormalizesAWholeNumberIntoAFloatField(): void
     {
         $transport = $this->transport(new FakeHttpClient());

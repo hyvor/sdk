@@ -74,7 +74,7 @@ final class SendsResource
      */
     public function send(array $data, ?RequestOptions $options = null): SendsSendResponse
     {
-        $result = $this->client->request('POST', $this->client->path('/api/console/sends'), $data, $options);
+        $result = $this->client->request('POST', $this->client->path('/api/console/sends'), $data, $options, idempotent: true);
 
         return $this->client->transport->denormalize($result, SendsSendResponse::class);
     }

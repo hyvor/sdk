@@ -166,6 +166,9 @@ type RequestOptions struct {
 	RetryMaxAttempts   int
 	RetryBackoffFactor float64
 	Headers            map[string]string
+	IdempotencyKey     string
+
+	idempotencySupported bool
 }
 
 // RequestOption overrides the client's configuration for a single API call.
@@ -200,4 +203,16 @@ func WithRequestHeaders(headers map[string]string) RequestOption {
 			o.Headers[name] = value
 		}
 	}
+}
+
+// WithRequestIdempotencyKey sets the X-Idempotency-Key header for one call,
+// only on endpoints that support idempotency. Default: a generated key.
+func WithRequestIdempotencyKey(key string) RequestOption {
+	return func(o *RequestOptions) { o.IdempotencyKey = key }
+}
+
+// WithRequestIdempotencySupported is used by generated methods of endpoints that
+// support idempotency.
+func WithRequestIdempotencySupported() RequestOption {
+	return func(o *RequestOptions) { o.idempotencySupported = true }
 }

@@ -65,8 +65,9 @@ final class Project
         string $path,
         ?array $jsonBody = null,
         ?RequestOptions $options = null,
+        bool $idempotent = false,
     ): array {
-        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->headers);
+        return $this->transport->request($method, $path, $jsonBody, $options, $this->apiKey, $this->headers, $idempotent);
     }
 
     /**

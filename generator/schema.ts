@@ -109,6 +109,7 @@ export interface Endpoint {
     queryParams: QueryParam[],
     requestSchemaName: string | null,
     multipartSchema: OpenAPIV3.SchemaObject | null, // `format: binary` fields are files
+    idempotent: boolean, // from the `idempotency-supported` tag
     response: {
         shape: 'object' | 'list' | 'raw' | 'void',
         className: string | null, // only for 'object' and 'list'
@@ -118,6 +119,7 @@ export interface Endpoint {
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'patch'] as const;
 
 const TAG_ORG_ENDPOINT = 'org-endpoint';
+const TAG_IDEMPOTENCY_SUPPORTED = 'idempotency-supported';
 const TAG_PREFIX_GROUP = 'group:';
 const TAG_PREFIX_METHOD = 'method:';
 
@@ -360,6 +362,7 @@ export function computeEndpointGroups(
                 queryParams: extractQueryParams(operation),
                 requestSchemaName: resolveRequestSchemaName(operation, path, httpMethod),
                 multipartSchema: resolveMultipartSchema(operation),
+                idempotent: tags.includes(TAG_IDEMPOTENCY_SUPPORTED),
                 response: resolveResponse(operation, path, httpMethod, syntheticResponseName, inlineResponses),
             });
         }
