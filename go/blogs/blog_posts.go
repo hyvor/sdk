@@ -76,6 +76,19 @@ func (r *BlogPostsResource) Update(ctx context.Context, id int, data UpdatePostI
 	return core.Decode[Post](raw)
 }
 
+// GetPostVariant: Get a post variant
+//
+// Returns a post variant with its working (draft) content in the requested format. Pass the returned `document.version` as `base_version` when updating to detect conflicts.
+//
+// GET /api/console/v0/blog/{subdomain}/post/{id}/variant
+func (r *BlogPostsResource) GetPostVariant(ctx context.Context, id int, query PostsGetPostVariantQuery, opts ...core.RequestOption) (*PostsGetPostVariantResponse, error) {
+	raw, err := r.client.request(ctx, "GET", r.client.path(fmt.Sprintf("/post/%d/variant", id))+core.QueryString(query), nil, opts)
+	if err != nil {
+		return nil, err
+	}
+	return core.Decode[PostsGetPostVariantResponse](raw)
+}
+
 // CreateVariant: Create a post variant
 //
 // Creates the translation (variant) of a post for a language.
@@ -101,7 +114,7 @@ func (r *BlogPostsResource) DeleteVariant(ctx context.Context, id int, data Dele
 
 // UpdateVariant: Update a post variant
 //
-// Updates the content or settings of a post variant. Only the provided fields are updated.
+// Updates the draft content or settings of a post variant. Only the provided fields are updated. `content` replaces the whole draft document (it is not published). If `base_version` is set and the document has changed since, the request fails with 409 and nothing is updated.
 //
 // PATCH /api/console/v0/blog/{subdomain}/post/{id}/variant
 func (r *BlogPostsResource) UpdateVariant(ctx context.Context, id int, data UpdatePostVariantInput, opts ...core.RequestOption) (*PostVariant, error) {
