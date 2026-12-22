@@ -7,10 +7,10 @@ import (
 )
 
 type APIKey struct {
-	ID     int    `json:"id"`
-	Name   string `json:"name"`
-	Type   string `json:"type"`
-	APIKey string `json:"api_key"`
+	ID     int        `json:"id"`
+	Name   string     `json:"name"`
+	Type   APIKeyType `json:"type"`
+	APIKey string     `json:"api_key"`
 }
 
 type APIKeyType string
@@ -88,7 +88,7 @@ type BlogGetResponse struct {
 	Tags         []Tag         `json:"tags"`
 	Languages    []Language    `json:"languages"`
 	Integrations core.Map[any] `json:"integrations"`
-	Scopes       []string      `json:"scopes"`
+	Scopes       []Scope       `json:"scopes"`
 }
 
 type BlogHostingAt string
@@ -101,7 +101,7 @@ const (
 
 type BlogList struct {
 	ID         int      `json:"id"`
-	Role       string   `json:"role"`
+	Role       UserRole `json:"role"`
 	IsBlocked  bool     `json:"is_blocked"`
 	Name       string   `json:"name"`
 	Subdomain  string   `json:"subdomain"`
@@ -281,6 +281,12 @@ type GetMediaInput struct {
 	Type       core.Opt[string] `json:"type,omitzero"`
 }
 
+type GetPostVariantInput struct {
+	// Defaults to the primary language
+	LanguageID core.Opt[int]               `json:"language_id,omitzero"`
+	Format     core.Opt[PostContentFormat] `json:"format,omitzero"`
+}
+
 type GetPostsInput struct {
 	Status         core.Opt[GetPostsInputStatus] `json:"status,omitzero"`
 	AuthorID       core.Opt[int]                 `json:"author_id,omitzero"`
@@ -410,47 +416,67 @@ type Post struct {
 	Authors          []User               `json:"authors"`
 }
 
+type PostContentFormat string
+
+const (
+	PostContentFormatMarkdown PostContentFormat = "markdown"
+	PostContentFormatHTML     PostContentFormat = "html"
+	PostContentFormatJSON     PostContentFormat = "json"
+)
+
 type PostList struct {
-	ID           int                  `json:"id"`
-	CreatedAt    int                  `json:"created_at"`
-	UpdatedAt    int                  `json:"updated_at"`
-	PublishedAt  *int                 `json:"published_at"`
-	IsFeatured   bool                 `json:"is_featured"`
-	IsPage       bool                 `json:"is_page"`
-	Slug         *string              `json:"slug"`
-	URL          *string              `json:"url"`
-	Title        *string              `json:"title"`
-	LinkAnalysis core.Map[any]        `json:"link_analysis"`
+	ID          int     `json:"id"`
+	CreatedAt   int     `json:"created_at"`
+	UpdatedAt   int     `json:"updated_at"`
+	PublishedAt *int    `json:"published_at"`
+	IsFeatured  bool    `json:"is_featured"`
+	IsPage      bool    `json:"is_page"`
+	Slug        *string `json:"slug"`
+	URL         *string `json:"url"`
+	Title       *string `json:"title"`
+	// Cached link check results of the variant content: URL => HTTP status code
+	LinkAnalysis core.Map[int]        `json:"link_analysis"`
 	Variants     []PostVariantSummary `json:"variants"`
-	Tags         []core.Map[any]      `json:"tags"`
-	Authors      []core.Map[*string]  `json:"authors"`
+	// Tags of the post, with names in the primary language
+	Tags []core.Map[any] `json:"tags"`
+	// Authors of the post, with names in the primary language
+	Authors []core.Map[any] `json:"authors"`
 }
 
 type PostVariant struct {
-	ID                   int           `json:"id"`
-	LanguageID           int           `json:"language_id"`
-	Slug                 *string       `json:"slug"`
-	Status               string        `json:"status"`
-	URL                  string        `json:"url"`
-	Content              *string       `json:"content"`
-	Title                *string       `json:"title"`
-	Description          *string       `json:"description"`
-	ContentUpdatedAt     *int          `json:"content_updated_at"`
-	PublishedAt          *int          `json:"published_at"`
-	SeoPrimaryKeyword    *string       `json:"seo_primary_keyword"`
-	SeoSecondaryKeywords []string      `json:"seo_secondary_keywords"`
-	LinkAnalysis         core.Map[any] `json:"link_analysis"`
-	SeoScore             *int          `json:"seo_score"`
+	ID                   int               `json:"id"`
+	LanguageID           int               `json:"language_id"`
+	Slug                 *string           `json:"slug"`
+	Status               PostVariantStatus `json:"status"`
+	URL                  string            `json:"url"`
+	Content              *string           `json:"content"`
+	Title                *string           `json:"title"`
+	Description          *string           `json:"description"`
+	ContentUpdatedAt     *int              `json:"content_updated_at"`
+	PublishedAt          *int              `json:"published_at"`
+	SeoPrimaryKeyword    *string           `json:"seo_primary_keyword"`
+	SeoSecondaryKeywords []string          `json:"seo_secondary_keywords"`
+	// Cached link check results of the variant content: URL => HTTP status code
+	LinkAnalysis core.Map[int] `json:"link_analysis"`
+	SeoScore     *int          `json:"seo_score"`
 }
 
+type PostVariantStatus string
+
+const (
+	PostVariantStatusPublished PostVariantStatus = "published"
+	PostVariantStatusDraft     PostVariantStatus = "draft"
+	PostVariantStatusScheduled PostVariantStatus = "scheduled"
+)
+
 type PostVariantSummary struct {
-	ID               int    `json:"id"`
-	LanguageID       int    `json:"language_id"`
-	Status           string `json:"status"`
-	UpdatedAt        *int   `json:"updated_at"`
-	ContentUpdatedAt *int   `json:"content_updated_at"`
-	Words            *int   `json:"words"`
-	SeoScore         *int   `json:"seo_score"`
+	ID               int               `json:"id"`
+	LanguageID       int               `json:"language_id"`
+	Status           PostVariantStatus `json:"status"`
+	UpdatedAt        *int              `json:"updated_at"`
+	ContentUpdatedAt *int              `json:"content_updated_at"`
+	Words            *int              `json:"words"`
+	SeoScore         *int              `json:"seo_score"`
 }
 
 type PostsCheckSlugAvailabilityQuery struct {
@@ -460,6 +486,17 @@ type PostsCheckSlugAvailabilityQuery struct {
 
 type PostsCheckSlugAvailabilityResponse struct {
 	Available bool `json:"available"`
+}
+
+type PostsGetPostVariantQuery struct {
+	// Defaults to the primary language
+	LanguageID core.Opt[int]               `json:"language_id,omitzero"`
+	Format     core.Opt[PostContentFormat] `json:"format,omitzero"`
+}
+
+type PostsGetPostVariantResponse struct {
+	Variant  PostVariant   `json:"variant"`
+	Document core.Map[any] `json:"document"`
 }
 
 type PostsListQuery struct {
@@ -519,6 +556,44 @@ type Route struct {
 	ContentType *string `json:"content_type"`
 	IsEnabled   bool    `json:"is_enabled"`
 }
+
+type Scope string
+
+const (
+	ScopeBlogRead           Scope = "blog.read"
+	ScopeBlogWrite          Scope = "blog.write"
+	ScopeBlogDelete         Scope = "blog.delete"
+	ScopePostsRead          Scope = "posts.read"
+	ScopePostsWrite         Scope = "posts.write"
+	ScopePostsPublishOwn    Scope = "posts.publish.own"
+	ScopePostsPublishAll    Scope = "posts.publish.all"
+	ScopeUsersRead          Scope = "users.read"
+	ScopeUsersAdd           Scope = "users.add"
+	ScopeUsersWrite         Scope = "users.write"
+	ScopeTagsRead           Scope = "tags.read"
+	ScopeTagsWrite          Scope = "tags.write"
+	ScopeLanguagesRead      Scope = "languages.read"
+	ScopeLanguagesWrite     Scope = "languages.write"
+	ScopeMediaUpload        Scope = "media.upload"
+	ScopeMediaManage        Scope = "media.manage"
+	ScopeNavigationsRead    Scope = "navigations.read"
+	ScopeNavigationsWrite   Scope = "navigations.write"
+	ScopeRoutesRead         Scope = "routes.read"
+	ScopeRoutesWrite        Scope = "routes.write"
+	ScopeRedirectsRead      Scope = "redirects.read"
+	ScopeRedirectsWrite     Scope = "redirects.write"
+	ScopeWebhooksRead       Scope = "webhooks.read"
+	ScopeWebhooksWrite      Scope = "webhooks.write"
+	ScopeAPIKeysRead        Scope = "api_keys.read"
+	ScopeAPIKeysWrite       Scope = "api_keys.write"
+	ScopeThemesRead         Scope = "themes.read"
+	ScopeThemesWrite        Scope = "themes.write"
+	ScopeImportManage       Scope = "import.manage"
+	ScopeExportManage       Scope = "export.manage"
+	ScopeLinkAnalysisManage Scope = "link_analysis.manage"
+	ScopeIntegrationsManage Scope = "integrations.manage"
+	ScopeAiUse              Scope = "ai.use"
+)
 
 type SeoExternalLinksFollow string
 
@@ -631,7 +706,7 @@ type UpdatePostAuthorsInput struct {
 }
 
 type UpdatePostInput struct {
-	IsFeatured       bool             `json:"is_featured"`
+	IsFeatured       core.Opt[bool]   `json:"is_featured,omitzero"`
 	CanonicalURL     core.Opt[string] `json:"canonical_url,omitzero"`
 	FeaturedImageURL core.Opt[string] `json:"featured_image_url,omitzero"`
 	CodeHead         core.Opt[string] `json:"code_head,omitzero"`
@@ -643,16 +718,24 @@ type UpdatePostTagsInput struct {
 }
 
 type UpdatePostVariantInput struct {
-	LanguageID           int              `json:"language_id"`
-	Slug                 core.Opt[string] `json:"slug,omitzero"`
-	Title                core.Opt[string] `json:"title,omitzero"`
-	Description          core.Opt[string] `json:"description,omitzero"`
-	SeoPrimaryKeyword    any              `json:"seo_primary_keyword,omitempty"`
+	LanguageID int `json:"language_id"`
+	// Replaces the whole draft content (does not publish it), parsed according to `format`
+	Content core.Opt[string]            `json:"content,omitzero"`
+	Format  core.Opt[PostContentFormat] `json:"format,omitzero"`
+	// `document.version` from GET /post/{id}/variant. If set and the document has changed since, the request fails with 409 and nothing is updated. If null, `content` overwrites the document.
+	BaseVersion core.Opt[int]    `json:"base_version,omitzero"`
+	Slug        core.Opt[string] `json:"slug,omitzero"`
+	Title       core.Opt[string] `json:"title,omitzero"`
+	Description core.Opt[string] `json:"description,omitzero"`
+	// Set to null to clear
+	SeoPrimaryKeyword    core.Opt[string] `json:"seo_primary_keyword,omitzero"`
 	SeoSecondaryKeywords []string         `json:"seo_secondary_keywords,omitzero"`
 	RedirectOnSlugChange core.Opt[bool]   `json:"redirect_on_slug_change,omitzero"`
-	ContentUpdatedAt     any              `json:"content_updated_at,omitempty"`
-	PublishedAt          any              `json:"published_at,omitempty"`
-	SeoScore             core.Opt[int]    `json:"seo_score,omitzero"`
+	// Unix timestamp. Only for published or scheduled variants. Set to null to clear
+	ContentUpdatedAt core.Opt[int] `json:"content_updated_at,omitzero"`
+	// Unix timestamp. Only for published or scheduled variants
+	PublishedAt core.Opt[int] `json:"published_at,omitzero"`
+	SeoScore    core.Opt[int] `json:"seo_score,omitzero"`
 }
 
 type UpdateRedirectInput struct {
@@ -662,9 +745,9 @@ type UpdateRedirectInput struct {
 }
 
 type UpdateRouteInput struct {
-	Name        string           `json:"name"`
-	Match       string           `json:"match"`
-	Template    string           `json:"template"`
+	Name        core.Opt[string] `json:"name,omitzero"`
+	Match       core.Opt[string] `json:"match,omitzero"`
+	Template    core.Opt[string] `json:"template,omitzero"`
 	PostsFilter core.Opt[string] `json:"posts_filter,omitzero"`
 	ContentType core.Opt[string] `json:"content_type,omitzero"`
 }
@@ -784,10 +867,10 @@ type UsersListResponse struct {
 }
 
 type Webhook struct {
-	ID     int      `json:"id"`
-	URL    string   `json:"url"`
-	Events []string `json:"events"`
-	Secret string   `json:"secret"`
+	ID     int            `json:"id"`
+	URL    string         `json:"url"`
+	Events []WebhookEvent `json:"events"`
+	Secret string         `json:"secret"`
 }
 
 type WebhookDelivery struct {

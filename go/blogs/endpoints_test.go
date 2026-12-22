@@ -78,6 +78,9 @@ func TestEndpoints(t *testing.T) {
 		{"Posts.Create", func(c *blogs.Client) (any, error) { return resource(c).Posts.Create(ctx, blogs.CreatePostInput{}) }, "POST", "/post", "json", "object", false},
 		{"Posts.Delete", func(c *blogs.Client) (any, error) { return nil, resource(c).Posts.Delete(ctx, 5) }, "DELETE", "/post/5", "none", "", false},
 		{"Posts.Update", func(c *blogs.Client) (any, error) { return resource(c).Posts.Update(ctx, 5, blogs.UpdatePostInput{}) }, "PATCH", "/post/5", "json", "object", false},
+		{"Posts.GetPostVariant", func(c *blogs.Client) (any, error) {
+			return resource(c).Posts.GetPostVariant(ctx, 5, blogs.PostsGetPostVariantQuery{})
+		}, "GET", "/post/5/variant", "none", "object", false},
 		{"Posts.CreateVariant", func(c *blogs.Client) (any, error) {
 			return resource(c).Posts.CreateVariant(ctx, 5, blogs.CreatePostVariantInput{})
 		}, "POST", "/post/5/variant", "json", "object", false},
