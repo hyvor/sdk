@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Post\Newsletter;
 
 use Hyvor\Sdk\Exceptions\HyvorApiException;
+use Hyvor\Sdk\Http\QueryString;
 use Hyvor\Sdk\Post\Dto\Issue;
 use Hyvor\Sdk\Post\Dto\IssuesGetReportResponse;
 use Hyvor\Sdk\Post\Dto\IssuesGetTestDataResponse;
 use Hyvor\Sdk\Post\Dto\IssuesPreviewResponse;
 use Hyvor\Sdk\Post\Dto\IssuesSendTestResponse;
+use Hyvor\Sdk\Post\Dto\IssuesStats;
 use Hyvor\Sdk\Post\Dto\Send;
 use Hyvor\Sdk\Post\Newsletter;
 use Hyvor\Sdk\RequestOptions;
@@ -26,17 +28,24 @@ final class IssuesResource
     /**
      * Get issues
      *
-     * Get issues of the newsletter, paginated and ordered by most recently created.
+     * Get issues of the newsletter, paginated and ordered by most recently created. Can be filtered by status and searched by subject. Includes delivery stats.
      *
      * GET /api/console/issues
+     *
+     * @param array{
+     *     limit?: int,
+     *     offset?: int,
+     *     status?: 'draft'|'scheduled'|'sending'|'sent'|null,
+     *     search?: string|null,
+     * } $query
      *
      * @return Issue[]
      *
      * @throws HyvorApiException
      */
-    public function list(?RequestOptions $options = null): array
+    public function list(array $query = [], ?RequestOptions $options = null): array
     {
-        $result = $this->client->request('GET', $this->client->path('/api/console/issues'), null, $options);
+        $result = $this->client->request('GET', $this->client->path('/api/console/issues') . QueryString::build($query), null, $options);
 
         return $this->client->transport->denormalizeList($result, Issue::class);
     }
@@ -55,6 +64,22 @@ final class IssuesResource
         $result = $this->client->request('POST', $this->client->path('/api/console/issues'), null, $options);
 
         return $this->client->transport->denormalize($result, Issue::class);
+    }
+
+    /**
+     * Get issue stats
+     *
+     * Get the number of issues by status.
+     *
+     * GET /api/console/issues/stats
+     *
+     * @throws HyvorApiException
+     */
+    public function stats(?RequestOptions $options = null): IssuesStats
+    {
+        $result = $this->client->request('GET', $this->client->path('/api/console/issues/stats'), null, $options);
+
+        return $this->client->transport->denormalize($result, IssuesStats::class);
     }
 
     /**

@@ -9,18 +9,18 @@ import (
 	"github.com/hyvor/sdk-go/core"
 )
 
-// OrgDomainResource is reachable as `client.Org.Domain`.
-type OrgDomainResource struct {
+// OrgDomainsResource is reachable as `client.Org.Domains`.
+type OrgDomainsResource struct {
 	transport *core.Transport
 }
 
 // List: Get domains of the current organization
 //
-// Get all sending domains registered by the current organization.
+// Get sending domains registered by the current organization, ordered by domain name. Supports searching and pagination.
 //
 // GET /api/console/domains
-func (r *OrgDomainResource) List(ctx context.Context, opts ...core.RequestOption) ([]Domain, error) {
-	raw, err := r.transport.Request(ctx, "GET", "/api/console/domains", nil, opts)
+func (r *OrgDomainsResource) List(ctx context.Context, query DomainsListQuery, opts ...core.RequestOption) ([]Domain, error) {
+	raw, err := r.transport.Request(ctx, "GET", "/api/console/domains"+core.QueryString(query), nil, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (r *OrgDomainResource) List(ctx context.Context, opts ...core.RequestOption
 // Registers a new sending domain for the current organization. The domain must be verified before it can be used to send emails.
 //
 // POST /api/console/domains
-func (r *OrgDomainResource) Create(ctx context.Context, data CreateDomainInput, opts ...core.RequestOption) (*Domain, error) {
+func (r *OrgDomainsResource) Create(ctx context.Context, data CreateDomainInput, opts ...core.RequestOption) (*Domain, error) {
 	raw, err := r.transport.Request(ctx, "POST", "/api/console/domains", data, opts)
 	if err != nil {
 		return nil, err
@@ -45,12 +45,12 @@ func (r *OrgDomainResource) Create(ctx context.Context, data CreateDomainInput, 
 // Verifies the DNS records of a domain owned by the current organization.
 //
 // POST /api/console/domains/{id}/verify
-func (r *OrgDomainResource) Verify(ctx context.Context, id int, opts ...core.RequestOption) (*DomainVerifyResponse, error) {
+func (r *OrgDomainsResource) Verify(ctx context.Context, id int, opts ...core.RequestOption) (*DomainsVerifyResponse, error) {
 	raw, err := r.transport.Request(ctx, "POST", fmt.Sprintf("/api/console/domains/%d/verify", id), nil, opts)
 	if err != nil {
 		return nil, err
 	}
-	return core.Decode[DomainVerifyResponse](raw)
+	return core.Decode[DomainsVerifyResponse](raw)
 }
 
 // Delete: Delete a domain
@@ -58,7 +58,7 @@ func (r *OrgDomainResource) Verify(ctx context.Context, id int, opts ...core.Req
 // Deletes a domain owned by the current organization.
 //
 // DELETE /api/console/domains/{id}
-func (r *OrgDomainResource) Delete(ctx context.Context, id int, opts ...core.RequestOption) error {
+func (r *OrgDomainsResource) Delete(ctx context.Context, id int, opts ...core.RequestOption) error {
 	_, err := r.transport.Request(ctx, "DELETE", fmt.Sprintf("/api/console/domains/%d", id), nil, opts)
 	return err
 }

@@ -8,7 +8,7 @@ import { HyvorBaseClient, type HyvorBaseClientOptions } from '@hyvor/sdk-core';
  * ```ts
  * // org-level access, via a cloud API key
  * const client = new PostClient({ cloudApiKey: '...' });
- * client.org.domain.create(...);
+ * client.org.domains.create(...);
  *
  * // resource-level access, via a per-product API key, no client-level auth needed
  * const client = new PostClient();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Hyvor\Sdk\Post;
 
 use Hyvor\Sdk\Http\Transport;
-use Hyvor\Sdk\Post\Org\DomainResource;
+use Hyvor\Sdk\Post\Org\DomainsResource;
 use Hyvor\Sdk\Post\Org\NewslettersResource;
 
 /**
@@ -16,12 +16,12 @@ use Hyvor\Sdk\Post\Org\NewslettersResource;
  */
 final class Org
 {
-    public readonly DomainResource $domain;
+    public readonly DomainsResource $domains;
     public readonly NewslettersResource $newsletters;
 
     public function __construct(Transport $transport)
     {
-        $this->domain = new DomainResource($transport);
+        $this->domains = new DomainsResource($transport);
         $this->newsletters = new NewslettersResource($transport);
     }
 }

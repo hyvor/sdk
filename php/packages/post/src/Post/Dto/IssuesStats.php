@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Hyvor\Sdk\Post\Dto;
 
-final class DomainVerifyResponse
+final class IssuesStats
 {
     public function __construct(
         /** @var array<string, mixed> */
-        public readonly array $data,
-        public readonly Domain $domain,
+        public readonly array $by_status,
     ) {
     }
 }
