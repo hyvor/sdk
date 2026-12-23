@@ -174,19 +174,20 @@ type RetrySendInput struct {
 }
 
 type Send struct {
-	ID          int             `json:"id"`
-	UUID        string          `json:"uuid"`
-	CreatedAt   int             `json:"created_at"`
-	FromAddress string          `json:"from_address"`
-	FromName    *string         `json:"from_name"`
-	Subject     *string         `json:"subject"`
-	SizeBytes   int             `json:"size_bytes"`
-	Queued      bool            `json:"queued"`
-	SendAfter   int             `json:"send_after"`
-	IPAddress   *string         `json:"ip_address"`
-	Recipients  []SendRecipient `json:"recipients"`
-	Attempts    []SendAttempt   `json:"attempts"`
-	Feedback    []SendFeedback  `json:"feedback"`
+	ID          int              `json:"id"`
+	UUID        string           `json:"uuid"`
+	CreatedAt   int              `json:"created_at"`
+	FromAddress string           `json:"from_address"`
+	FromName    *string          `json:"from_name"`
+	Subject     *string          `json:"subject"`
+	Headers     core.Map[string] `json:"headers"`
+	SizeBytes   int              `json:"size_bytes"`
+	Queued      bool             `json:"queued"`
+	SendAfter   int              `json:"send_after"`
+	IPAddress   *string          `json:"ip_address"`
+	Recipients  []SendRecipient  `json:"recipients"`
+	Attempts    []SendAttempt    `json:"attempts"`
+	Feedback    []SendFeedback   `json:"feedback"`
 }
 
 type SendAttempt struct {

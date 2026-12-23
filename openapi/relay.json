@@ -1845,6 +1845,7 @@
                     "uuid",
                     "created_at",
                     "from_address",
+                    "headers",
                     "size_bytes",
                     "queued",
                     "send_after"
@@ -1869,6 +1870,13 @@
                     "subject": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "headers": {
+                        "title": "custom headers set when creating the send",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
                     },
                     "size_bytes": {
                         "type": "integer"
