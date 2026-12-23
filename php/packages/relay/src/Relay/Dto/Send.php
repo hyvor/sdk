@@ -13,6 +13,8 @@ final class Send
         public readonly string $from_address,
         public readonly ?string $from_name,
         public readonly ?string $subject,
+        /** @var array<string, mixed> */
+        public readonly array $headers,
         public readonly int $size_bytes,
         public readonly bool $queued,
         public readonly int $send_after,
