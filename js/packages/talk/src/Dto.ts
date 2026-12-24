@@ -26,7 +26,7 @@ export interface Website {
     owner_id: number | null;
     is_blocked: boolean;
     is_deleted: boolean;
-    metadata: Record<string, Record<string, unknown> | null> | null;
+    metadata: Record<string, Record<string, unknown>> | null;
     created_by_source: string | null;
     domains: Domain[];
 }
@@ -45,7 +45,7 @@ export interface CreateModInput {
 export interface CreateWebsiteInput {
     name: string;
     domain: string;
-    metadata?: Record<string, Record<string, unknown> | null>;
+    metadata?: Record<string, Record<string, unknown>>;
     start_trial?: boolean;
 }
 
